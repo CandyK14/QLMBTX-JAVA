@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title th:text="${sanPham.tenSanPham}">Chi tiết sản phẩm</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body>
+<div class="top-strip">Kiểm tra tồn kho theo từng màu trước khi thêm vào giỏ hàng</div>
+<header class="site-header">
+    <a class="brand" th:href="@{/}">Bag Store</a>
+    <nav>
+        <a th:href="@{/}">Sản phẩm</a>
+        <a th:if="${currentUser == null or currentUser.vaiTro != 'Admin'}" th:href="@{/gio-hang}">Giỏ hàng (<span th:text="${cartCount}">0</span>)</a>
+        <a th:if="${currentUser == null or currentUser.vaiTro != 'Admin'}" th:href="@{/don-hang}">Đơn hàng</a>
+        <a th:if="${currentUser != null and currentUser.vaiTro == 'Admin'}" th:href="@{/admin/san-pham}">Admin</a>
+    </nav>
+    <div class="header-account">
+        <a th:if="${currentUser == null}" class="login-link" href="#dang-nhap">Đăng nhập</a>
+        <div th:if="${currentUser != null}" class="user-menu">
+            <button class="user-menu-trigger" type="button" th:text="|Xin chào, ${currentUser.hoTen}|">Xin chào</button>
+            <div class="user-dropdown">
+                <a th:href="@{/tai-khoan}">Tài khoản</a>
+                <form class="nav-form" th:action="@{/dang-xuat}" method="post">
+                    <button class="link-button" type="submit">Đăng xuất</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</header>
+
+<main class="container">
+    <a class="text-link back-link" th:href="@{/}">Trở về danh sách</a>
+    <section class="detail-layout">
+        <div class="detail-image">
+            <img th:if="${!#strings.isEmpty(sanPham.anhChinh)}" th:src="@{${sanPham.anhChinh}}" alt="Ảnh sản phẩm">
+            <span th:if="${#strings.isEmpty(sanPham.anhChinh)}">BAG</span>
+        </div>
+
+        <div class="panel product-purchase-panel">
+            <p class="eyebrow" th:text="${sanPham.thuongHieu != null ? sanPham.thuongHieu.tenThuongHieu : 'Thương hiệu'}">Thương hiệu</p>
+            <h1 th:text="${sanPham.tenSanPham}">Tên sản phẩm</h1>
+            <p class="price detail-price" th:text="${#numbers.formatDecimal(sanPham.giaThapNhat, 0, 'COMMA', 0, 'POINT')} + ' VND'">0 VND</p>
+            <p th:text="${sanPham.moTa}">Mô tả</p>
+            <div class="specs">
+                <span th:text="'Chất liệu: ' + (${sanPham.chatLieuChinh} ?: 'Đang cập nhật')">Chất liệu</span>
+                <span th:text="'Dịp dùng: ' + (${sanPham.dipSuDung} ?: 'Đang cập nhật')">Dịp dùng</span>
+                <span th:text="'Bộ sưu tập: ' + (${sanPham.boSuuTap} ?: 'Đang cập nhật')">Bộ sưu tập</span>
+                <span class="stock-badge" th:classappend="${sanPham.conHang ? '' : ' out'}"
+                      th:text="${sanPham.conHang ? 'Tổng tồn kho: ' + sanPham.tongTonKho + ' sản phẩm' : 'Hết hàng'}">Tồn kho</span>
+            </div>
+
+            <form class="buy-form" th:if="${currentUser == null or currentUser.vaiTro != 'Admin'}" th:action="@{/gio-hang/them}" method="post">
+                <label>Chọn màu / biến thể</label>
+                <select name="maBienThe" required>
+                    <option th:each="bienThe : ${sanPham.bienTheSanPhams}"
+                            th:if="${bienThe.trangThai == 'Hoạt Động'}"
+                            th:disabled="${bienThe.soLuongTonKhoAnToan <= 0}"
+                            th:value="${bienThe.maBienThe}"
+                            th:text="${bienThe.mauSac + ' - ' + #numbers.formatDecimal(bienThe.giaBan, 0, 'COMMA', 0, 'POINT') + ' VND - Còn: ' + bienThe.soLuongTonKhoAnToan}">
+                    </option>
+                </select>
+                <label>Số lượng</label>
+                <input type="number" name="soLuong" min="1" value="1" th:disabled="${!sanPham.conHang}">
+                <button class="full-button" type="submit" th:disabled="${!sanPham.conHang}">Thêm vào giỏ hàng</button>
+                <p class="muted" th:if="${currentUser == null}">Bạn cần đăng nhập trước khi thêm sản phẩm vào giỏ hàng.</p>
+                <p class="muted" th:if="${!sanPham.conHang}">Sản phẩm hiện đã hết hàng.</p>
+            </form>
+            <p class="muted" th:if="${currentUser != null and currentUser.vaiTro == 'Admin'}">
+                Tài khoản Admin chỉ dùng để quản trị, không được mua hàng.
+            </p>
+        </div>
+    </section>
+
+    <section class="panel">
+        <h2>Đánh giá</h2>
+        <form class="form-grid" th:if="${currentUser != null}" th:action="@{/danh-gia}" method="post">
+            <input type="hidden" name="maSanPham" th:value="${sanPham.maSanPham}">
+            <label>Điểm đánh giá</label>
+            <select name="diem">
+                <option value="5">5/5</option>
+                <option value="4">4/5</option>
+                <option value="3">3/5</option>
+                <option value="2">2/5</option>
+                <option value="1">1/5</option>
+            </select>
+            <label>Bình luận</label>
+            <textarea name="binhLuan" rows="3" placeholder="Chỉ khách đã nhận hàng mới được đánh giá"></textarea>
+            <button type="submit">Gửi đánh giá</button>
+        </form>
+        <p class="muted" th:if="${currentUser == null}">Đăng nhập để gửi đánh giá sau khi mua hàng.</p>
+        <article class="review" th:each="danhGia : ${danhGias}">
+            <strong th:text="${danhGia.nguoiDung.hoTen}">Khách hàng</strong>
+            <span th:text="${danhGia.diem} + '/5'">5/5</span>
+            <p th:text="${danhGia.binhLuan}">Bình luận</p>
+        </article>
+        <p class="empty" th:if="${#lists.isEmpty(danhGias)}">Sản phẩm chưa có đánh giá.</p>
+    </section>
+</main>
+
+<section id="dang-nhap" class="auth-modal" th:if="${currentUser == null}">
+    <a class="modal-backdrop" href="#"></a>
+    <div class="auth-dialog">
+        <a class="modal-close" href="#" aria-label="Đóng">x</a>
+        <p class="eyebrow">Tài khoản</p>
+        <h2>Đăng nhập</h2>
+        <form class="form-grid" th:action="@{/dang-nhap}" method="post">
+            <input type="hidden" name="returnTo" th:value="@{/san-pham/{id}(id=${sanPham.maSanPham})}">
+            <label>Email</label>
+            <input type="email" name="email" placeholder="admin@shop.com" required>
+            <label>Mật khẩu</label>
+            <input type="password" name="matKhau" placeholder="Mật khẩu" required>
+            <button type="submit">Đăng nhập</button>
+        </form>
+        <p class="muted">Tài khoản mẫu trong SQL: admin@shop.com / 123</p>
+        <p class="auth-switch">Chưa có tài khoản? <a href="#dang-ky">Đăng ký ngay</a></p>
+    </div>
+</section>
+
+<section id="dang-ky" class="auth-modal" th:if="${currentUser == null}">
+    <a class="modal-backdrop" href="#"></a>
+    <div class="auth-dialog">
+        <a class="modal-close" href="#" aria-label="Đóng">x</a>
+        <p class="eyebrow">Khách mới</p>
+        <h2>Đăng ký</h2>
+        <form class="form-grid" th:action="@{/dang-ky}" method="post">
+            <input type="hidden" name="returnTo" th:value="@{/san-pham/{id}(id=${sanPham.maSanPham})}">
+            <label>Họ tên</label>
+            <input name="hoTen" placeholder="Nguyễn Văn A" required>
+            <label>Email</label>
+            <input type="email" name="email" placeholder="email@example.com" required>
+            <label>Số điện thoại</label>
+            <input name="soDienThoai" placeholder="0901234567">
+            <label>Mật khẩu</label>
+            <input type="password" name="matKhau" placeholder="Nhập mật khẩu" required>
+            <button type="submit">Tạo tài khoản</button>
+        </form>
+        <p class="auth-switch">Đã có tài khoản? <a href="#dang-nhap">Đăng nhập</a></p>
+    </div>
+</section>
+</body>
+</html>

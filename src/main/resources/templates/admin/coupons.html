@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Admin - Khuyến mãi</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body>
+<header class="site-header admin">
+    <a class="brand" th:href="@{/admin/san-pham}">Admin Bag Store</a>
+    <nav>
+        <a th:href="@{/admin/san-pham}">Sản phẩm</a>
+        <a th:href="@{/admin/bien-the}">Biến thể</a>
+        <a th:href="@{/admin/danh-muc}">Danh mục</a>
+        <a th:href="@{/admin/thuong-hieu}">Thương hiệu</a>
+        <a th:href="@{/admin/khuyen-mai}">Khuyến mãi</a>
+        <a th:href="@{/admin/don-hang}">Đơn hàng</a>
+        <a th:href="@{/admin/doi-tra}">Đổi/trả</a>
+        <a th:href="@{/admin/nguoi-dung}">Người dùng</a>
+    </nav>
+</header>
+<main class="container">
+    <h1>Mã khuyến mãi</h1>
+    <div th:if="${success}" class="alert success" th:text="${success}"></div>
+    <div th:if="${error}" class="alert error" th:text="${error}"></div>
+    <form class="panel form-grid" th:action="@{/admin/khuyen-mai/luu}" method="post">
+        <label>Mã code</label>
+        <input name="maCode" placeholder="CHAOBANMOI" required>
+        <label>Loại giảm giá</label>
+        <select name="loaiGiamGia">
+            <option value="Số Tiền">Số Tiền</option>
+            <option value="Phần Trăm">Phần Trăm</option>
+        </select>
+        <label>Giá trị / Đơn tối thiểu / Giới hạn</label>
+        <div class="inline-form">
+            <input type="number" name="giaTriGiam" min="0" step="1000" required>
+            <input type="number" name="donToiThieu" min="0" step="1000" value="0">
+            <input type="number" name="gioiHanSuDung" min="0" value="100">
+        </div>
+        <label>Ngày hết hạn</label>
+        <input type="date" name="ngayHetHan" required>
+        <label>Trạng thái</label>
+        <select name="trangThai">
+            <option value="Hoạt Động">Hoạt Động</option>
+            <option value="Tạm Dừng">Tạm Dừng</option>
+            <option value="Đã Xóa">Đã Xóa</option>
+        </select>
+        <button type="submit">Thêm mã</button>
+    </form>
+    <section class="table-card">
+        <table>
+            <thead><tr><th>Code</th><th>Loại</th><th>Giá trị</th><th>Tối thiểu</th><th>Đã dùng/Giới hạn</th><th>Hết hạn</th><th>Trạng thái</th><th>Cập nhật</th></tr></thead>
+            <tbody>
+            <tr th:each="km : ${khuyenMais}">
+                <td th:text="${km.maCode}">CODE</td>
+                <td th:text="${km.loaiGiamGia}">Số Tiền</td>
+                <td th:text="${km.giaTriGiam}">0</td>
+                <td th:text="${km.donToiThieu}">0</td>
+                <td th:text="${km.soLanDaDung + '/' + km.gioiHanSuDung}">0/100</td>
+                <td th:text="${km.ngayHetHan}">2026-12-31</td>
+                <td><span class="status" th:text="${km.trangThai}">Hoạt Động</span></td>
+                <td>
+                    <form class="form-grid" th:action="@{/admin/khuyen-mai/luu}" method="post">
+                        <input type="hidden" name="maKmid" th:value="${km.maKmid}">
+                        <input name="maCode" th:value="${km.maCode}" required>
+                        <select name="loaiGiamGia">
+                            <option value="Số Tiền" th:selected="${km.loaiGiamGia == 'Số Tiền'}">Số Tiền</option>
+                            <option value="Phần Trăm" th:selected="${km.loaiGiamGia == 'Phần Trăm'}">Phần Trăm</option>
+                        </select>
+                        <input type="number" name="giaTriGiam" th:value="${km.giaTriGiam}" required>
+                        <input type="number" name="donToiThieu" th:value="${km.donToiThieu}">
+                        <input type="number" name="gioiHanSuDung" th:value="${km.gioiHanSuDung}">
+                        <input type="date" name="ngayHetHan" th:value="${km.ngayHetHan}" required>
+                        <select name="trangThai">
+                            <option value="Hoạt Động" th:selected="${km.trangThai == 'Hoạt Động'}">Hoạt Động</option>
+                            <option value="Tạm Dừng" th:selected="${km.trangThai == 'Tạm Dừng'}">Tạm Dừng</option>
+                            <option value="Đã Xóa" th:selected="${km.trangThai == 'Đã Xóa'}">Đã Xóa</option>
+                        </select>
+                        <button type="submit">Lưu</button>
+                    </form>
+                </td>
+            </tr>
+            </tbody>
+        </table>
+    </section>
+</main>
+</body>
+</html>

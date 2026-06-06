@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Admin - Lưu sản phẩm</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body>
+<header class="site-header admin">
+    <a class="brand" th:href="@{/admin/san-pham}">Admin Bag Store</a>
+    <nav>
+        <a th:href="@{/}">Website</a>
+        <a th:href="@{/admin/bien-the}">Biến thể</a>
+        <a th:href="@{/admin/danh-muc}">Danh mục</a>
+        <a th:href="@{/admin/thuong-hieu}">Thương hiệu</a>
+        <a th:href="@{/admin/khuyen-mai}">Khuyến mãi</a>
+        <a th:href="@{/admin/doi-tra}">Đổi/trả</a>
+        <a th:href="@{/admin/nguoi-dung}">Người dùng</a>
+        <a th:href="@{/admin/san-pham}">Sản phẩm</a>
+        <a th:href="@{/admin/don-hang}">Đơn hàng</a>
+        <form class="nav-form" th:action="@{/dang-xuat}" method="post">
+            <button class="link-button" type="submit">Đăng xuất</button>
+        </form>
+    </nav>
+</header>
+
+<main class="container narrow">
+    <div class="page-title">
+        <div>
+            <p class="eyebrow">Quản trị</p>
+            <h1 th:text="${sanPham.maSanPham == null ? 'Thêm sản phẩm' : 'Sửa sản phẩm'}">Sản phẩm</h1>
+        </div>
+    </div>
+
+    <form class="panel form-grid" th:action="@{/admin/san-pham/luu}" method="post">
+        <input type="hidden" name="maSanPham" th:value="${sanPham.maSanPham}">
+
+        <label>Tên sản phẩm</label>
+        <input name="tenSanPham" th:value="${sanPham.tenSanPham}" required>
+
+        <label>Mô tả</label>
+        <textarea name="moTa" rows="4" th:text="${sanPham.moTa}"></textarea>
+
+        <label>Danh mục</label>
+        <select name="maDanhMuc">
+            <option value="">-- Chọn danh mục --</option>
+            <option th:each="danhMuc : ${danhMucs}"
+                    th:value="${danhMuc.maDanhMuc}"
+                    th:selected="${sanPham.danhMuc != null && sanPham.danhMuc.maDanhMuc == danhMuc.maDanhMuc}"
+                    th:text="${danhMuc.tenDanhMuc}">
+            </option>
+        </select>
+
+        <label>Thương hiệu</label>
+        <select name="maThuongHieu">
+            <option value="">-- Chọn thương hiệu --</option>
+            <option th:each="thuongHieu : ${thuongHieus}"
+                    th:value="${thuongHieu.maThuongHieu}"
+                    th:selected="${sanPham.thuongHieu != null && sanPham.thuongHieu.maThuongHieu == thuongHieu.maThuongHieu}"
+                    th:text="${thuongHieu.tenThuongHieu}">
+            </option>
+        </select>
+
+        <label>Chất liệu</label>
+        <input name="chatLieuChinh" th:value="${sanPham.chatLieuChinh}">
+
+        <label>Dịp sử dụng</label>
+        <input name="dipSuDung" th:value="${sanPham.dipSuDung}">
+
+        <label>Bộ sưu tập</label>
+        <input name="boSuuTap" th:value="${sanPham.boSuuTap}">
+
+        <label>Trạng thái</label>
+        <select name="trangThai">
+            <option value="Hoạt Động" th:selected="${sanPham.trangThai == 'Hoạt Động'}">Hoạt Động</option>
+            <option value="Ngừng Kinh Doanh" th:selected="${sanPham.trangThai == 'Ngừng Kinh Doanh'}">Ngừng Kinh Doanh</option>
+            <option value="Đã Xóa" th:selected="${sanPham.trangThai == 'Đã Xóa'}">Đã Xóa</option>
+        </select>
+
+        <section class="variant-box" th:if="${sanPham.maSanPham == null}">
+            <h2>Biến thể mặc định</h2>
+            <label>SKU</label>
+            <input name="sku" placeholder="VD: BAG-001-BLK">
+            <label>Màu sắc</label>
+            <input name="mauSac" placeholder="Đen">
+            <label>Giá bán</label>
+            <input type="number" name="giaBan" min="0" step="1000">
+            <label>Số lượng tồn</label>
+            <input type="number" name="soLuongTonKho" min="0" value="0">
+        </section>
+
+        <button type="submit">Lưu sản phẩm</button>
+    </form>
+</main>
+</body>
+</html>

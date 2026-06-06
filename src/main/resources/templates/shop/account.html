@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Thông tin cá nhân</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body>
+<header class="site-header">
+    <a class="brand" th:href="@{/}">Bag Store</a>
+    <nav>
+        <a th:href="@{/}">Sản phẩm</a>
+        <a th:if="${currentUser == null or currentUser.vaiTro != 'Admin'}" th:href="@{/gio-hang}">Giỏ hàng (<span th:text="${cartCount}">0</span>)</a>
+        <a th:if="${currentUser == null or currentUser.vaiTro != 'Admin'}" th:href="@{/don-hang}">Đơn hàng</a>
+        <a th:if="${currentUser != null and currentUser.vaiTro == 'Admin'}" th:href="@{/admin/san-pham}">Admin</a>
+    </nav>
+    <div class="header-account">
+        <a th:if="${currentUser == null}" class="login-link" href="#dang-nhap">Đăng nhập</a>
+        <div th:if="${currentUser != null}" class="user-menu">
+            <button class="user-menu-trigger" type="button" th:text="|Xin chào, ${currentUser.hoTen}|">Xin chào</button>
+            <div class="user-dropdown">
+                <a th:href="@{/tai-khoan}">Tài khoản</a>
+                <form class="nav-form" th:action="@{/dang-xuat}" method="post">
+                    <button class="link-button" type="submit">Đăng xuất</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</header>
+
+<main class="container">
+    <section class="page-title">
+        <div>
+            <p class="eyebrow">Tài khoản</p>
+            <h1>Thông tin cá nhân</h1>
+        </div>
+    </section>
+
+    <div th:if="${success}" class="alert success" th:text="${success}"></div>
+    <div th:if="${error}" class="alert error" th:text="${error}"></div>
+
+    <section class="account-grid">
+        <div class="panel">
+            <h2>Hồ sơ</h2>
+            <form class="form-grid" th:action="@{/tai-khoan/cap-nhat}" method="post">
+                <label>Họ tên</label>
+                <input name="hoTen" th:value="${currentUser.hoTen}" required>
+                <label>Email</label>
+                <input th:value="${currentUser.email}" disabled>
+                <small class="muted">Email dùng để đăng nhập nên không sửa tại đây.</small>
+                <label>Số điện thoại</label>
+                <input name="soDienThoai" th:value="${currentUser.soDienThoai}" placeholder="0901234567">
+                <button type="submit">Lưu thông tin</button>
+            </form>
+        </div>
+
+        <div class="panel">
+            <h2 th:text="${diaChiForm.maDiaChi == null ? 'Thêm địa chỉ' : 'Sửa địa chỉ'}">Thêm địa chỉ</h2>
+            <form class="form-grid" th:action="@{/tai-khoan/dia-chi/luu}" method="post">
+                <input type="hidden" name="maDiaChi" th:value="${diaChiForm.maDiaChi}">
+                <label>Tên người nhận</label>
+                <input name="tenNguoiNhan" th:value="${diaChiForm.tenNguoiNhan}" required>
+                <label>Số điện thoại nhận hàng</label>
+                <input name="soDienThoai" th:value="${diaChiForm.soDienThoai}" required>
+                <label>Số nhà, tên đường</label>
+                <input name="soNhaDuong" th:value="${diaChiForm.soNhaDuong}" required>
+                <label>Phường / xã</label>
+                <input name="phuongXa" th:value="${diaChiForm.phuongXa}" required>
+                <label>Quận / huyện</label>
+                <input name="quanHuyen" th:value="${diaChiForm.quanHuyen}" required>
+                <label>Tỉnh / thành phố</label>
+                <input name="tinhThanhPho" th:value="${diaChiForm.tinhThanhPho}" required>
+                <label class="check-row">
+                    <input type="checkbox" name="laMacDinh" value="true" th:checked="${diaChiForm.laMacDinh}">
+                    Đặt làm địa chỉ mặc định
+                </label>
+                <button type="submit">Lưu địa chỉ</button>
+            </form>
+        </div>
+    </section>
+
+    <section class="panel address-list">
+        <h2>Địa chỉ giao hàng</h2>
+        <article class="address-card" th:each="diaChi : ${diaChis}">
+            <div>
+                <strong th:text="${diaChi.tenNguoiNhan}">Người nhận</strong>
+                <span class="status" th:if="${diaChi.laMacDinh == true}">Mặc định</span>
+                <p th:text="${diaChi.soDienThoai}">Số điện thoại</p>
+                <p th:text="${diaChi.soNhaDuong + ', ' + diaChi.phuongXa + ', ' + diaChi.quanHuyen + ', ' + diaChi.tinhThanhPho}">
+                    Địa chỉ
+                </p>
+            </div>
+            <div class="actions">
+                <a class="button outline" th:href="@{/tai-khoan(suaDiaChi=${diaChi.maDiaChi})}">Sửa</a>
+                <form th:if="${diaChi.laMacDinh != true}" th:action="@{/tai-khoan/dia-chi/mac-dinh}" method="post">
+                    <input type="hidden" name="maDiaChi" th:value="${diaChi.maDiaChi}">
+                    <button type="submit">Mặc định</button>
+                </form>
+                <form th:action="@{/tai-khoan/dia-chi/xoa}" method="post">
+                    <input type="hidden" name="maDiaChi" th:value="${diaChi.maDiaChi}">
+                    <button class="danger" type="submit">Xóa</button>
+                </form>
+            </div>
+        </article>
+        <p class="empty" th:if="${#lists.isEmpty(diaChis)}">Bạn chưa có địa chỉ giao hàng.</p>
+    </section>
+</main>
+</body>
+</html>

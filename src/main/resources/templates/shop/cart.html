@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Giỏ hàng</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body>
+<div class="top-strip">Giỏ hàng sẽ được kiểm tra tồn kho lần cuối trước khi đặt hàng</div>
+<header class="site-header">
+    <a class="brand" th:href="@{/}">Bag Store</a>
+    <nav>
+        <a th:href="@{/}">Sản phẩm</a>
+        <a th:if="${currentUser == null or currentUser.vaiTro != 'Admin'}" th:href="@{/gio-hang}">Giỏ hàng (<span th:text="${cartCount}">0</span>)</a>
+        <a th:if="${currentUser == null or currentUser.vaiTro != 'Admin'}" th:href="@{/don-hang}">Đơn hàng</a>
+        <a th:if="${currentUser != null and currentUser.vaiTro == 'Admin'}" th:href="@{/admin/san-pham}">Admin</a>
+    </nav>
+    <div class="header-account">
+        <a th:if="${currentUser == null}" class="login-link" href="#dang-nhap">Đăng nhập</a>
+        <div th:if="${currentUser != null}" class="user-menu">
+            <button class="user-menu-trigger" type="button" th:text="|Xin chào, ${currentUser.hoTen}|">Xin chào</button>
+            <div class="user-dropdown">
+                <a th:href="@{/tai-khoan}">Tài khoản</a>
+                <form class="nav-form" th:action="@{/dang-xuat}" method="post">
+                    <button class="link-button" type="submit">Đăng xuất</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</header>
+
+<main class="container">
+    <h1>Giỏ hàng của <span th:text="${currentUser.hoTen}">khách hàng</span></h1>
+    <div th:if="${success}" class="alert success" th:text="${success}"></div>
+    <div th:if="${error}" class="alert error" th:text="${error}"></div>
+
+    <section class="table-card" th:if="${!#lists.isEmpty(gioHangs)}">
+        <table>
+            <thead>
+            <tr>
+                <th>Sản phẩm</th>
+                <th>Biến thể</th>
+                <th>Giá</th>
+                <th>Tồn kho</th>
+                <th>Số lượng</th>
+                <th>Thành tiền</th>
+                <th></th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="item : ${gioHangs}">
+                <td th:text="${item.bienThe.sanPham.tenSanPham}">Sản phẩm</td>
+                <td th:text="${item.bienThe.mauSac}">Màu</td>
+                <td th:text="${#numbers.formatDecimal(item.bienThe.giaBan, 0, 'COMMA', 0, 'POINT')}">0</td>
+                <td>
+                    <span class="stock-badge" th:classappend="${item.bienThe.soLuongTonKhoAnToan > 0 ? '' : ' out'}"
+                          th:text="${item.bienThe.soLuongTonKhoAnToan > 0 ? item.bienThe.soLuongTonKhoAnToan : 'Hết hàng'}">0</span>
+                </td>
+                <td>
+                    <form class="inline-form" th:action="@{/gio-hang/cap-nhat}" method="post">
+                        <input type="hidden" name="maMucGioHang" th:value="${item.maMucGioHang}">
+                        <input class="qty-input" type="number" name="soLuong" min="1" th:max="${item.bienThe.soLuongTonKhoAnToan}" th:value="${item.soLuong}">
+                        <button type="submit">Cập nhật</button>
+                    </form>
+                </td>
+                <td th:text="${#numbers.formatDecimal(item.thanhTien, 0, 'COMMA', 0, 'POINT')}">0</td>
+                <td>
+                    <form th:action="@{/gio-hang/xoa}" method="post">
+                        <input type="hidden" name="maMucGioHang" th:value="${item.maMucGioHang}">
+                        <button class="danger" type="submit">Xóa</button>
+                    </form>
+                </td>
+            </tr>
+            </tbody>
+        </table>
+    </section>
+
+    <section class="checkout-grid" th:if="${!#lists.isEmpty(gioHangs)}">
+        <div class="panel">
+            <h2>Đặt hàng</h2>
+            <form th:action="@{/dat-hang}" method="post">
+                <label>Địa chỉ giao hàng</label>
+                <select name="maDiaChi" th:if="${!#lists.isEmpty(diaChis)}" required>
+                    <option th:each="diaChi : ${diaChis}"
+                            th:value="${diaChi.maDiaChi}"
+                            th:text="${diaChi.tenNguoiNhan + ' - ' + diaChi.soNhaDuong + ', ' + diaChi.phuongXa + ', ' + diaChi.quanHuyen}">
+                    </option>
+                </select>
+                <p class="empty" th:if="${#lists.isEmpty(diaChis)}">Bạn chưa có địa chỉ giao hàng. Bấm đặt hàng để nhập địa chỉ.</p>
+                <label>Mã khuyến mãi</label>
+                <input name="maCode" placeholder="VD: CHAOBANMOI">
+                <label>Ghi chú</label>
+                <textarea name="ghiChu" rows="3" placeholder="Ghi chú cho đơn hàng"></textarea>
+                <button type="submit" th:text="${#lists.isEmpty(diaChis) ? 'Nhập địa chỉ giao hàng' : 'Đặt hàng COD'}">Đặt hàng COD</button>
+            </form>
+        </div>
+        <aside class="summary">
+            <span>Tổng tiền hàng</span>
+            <strong th:text="${#numbers.formatDecimal(tongTien, 0, 'COMMA', 0, 'POINT')} + ' VND'">0 VND</strong>
+            <small>Phí vận chuyển mặc định: 30,000 VND</small>
+        </aside>
+    </section>
+
+    <p class="empty" th:if="${#lists.isEmpty(gioHangs)}">Giỏ hàng đang trống.</p>
+</main>
+</body>
+</html>

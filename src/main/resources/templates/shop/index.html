@@ -1,0 +1,233 @@
+<!doctype html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Túi xách Bag Store</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body>
+<div class="top-strip">
+    <span>Miễn phí giao hàng cho một số đơn hàng</span>
+    <span>Sản phẩm mới được cập nhật hằng tuần</span>
+</div>
+<header class="site-header">
+    <a class="brand" th:href="@{/}">Bag Store</a>
+    <nav>
+        <a th:href="@{/}">Sản phẩm</a>
+        <a href="#new-arrivals">Hàng mới</a>
+        <a href="#categories">Danh mục</a>
+        <a th:if="${currentUser == null or currentUser.vaiTro != 'Admin'}" th:href="@{/gio-hang}">Giỏ hàng (<span th:text="${cartCount}">0</span>)</a>
+        <a th:if="${currentUser == null or currentUser.vaiTro != 'Admin'}" th:href="@{/don-hang}">Đơn hàng</a>
+        <a th:if="${currentUser != null and currentUser.vaiTro == 'Admin'}" th:href="@{/admin/san-pham}">Admin</a>
+    </nav>
+    <div class="header-account">
+        <a th:if="${currentUser == null}" class="login-link" href="#dang-nhap">Đăng nhập</a>
+        <div th:if="${currentUser != null}" class="user-menu">
+            <button class="user-menu-trigger" type="button" th:text="|Xin chào, ${currentUser.hoTen}|">Xin chào</button>
+            <div class="user-dropdown">
+                <a th:href="@{/tai-khoan}">Tài khoản</a>
+                <form class="nav-form" th:action="@{/dang-xuat}" method="post">
+                    <button class="link-button" type="submit">Đăng xuất</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</header>
+
+<main class="container">
+    <section class="hero">
+        <div>
+            <p class="eyebrow">Bộ sưu tập mới</p>
+            <h1>Phom dáng hiện đại, thanh lịch mỗi ngày</h1>
+            <p>Khám phá túi xách tối giản, dễ phối đồ và xem tồn kho trước khi mua.</p>
+            <a class="button hero-cta" href="#new-arrivals">Mua ngay</a>
+        </div>
+        <form class="search-box" th:action="@{/}" method="get">
+            <input name="keyword" placeholder="Tìm túi xách..." th:value="${keyword}">
+            <button type="submit">Tìm</button>
+        </form>
+    </section>
+
+    <form class="panel form-grid" th:action="@{/}" method="get">
+        <h2>Lọc và sắp xếp sản phẩm</h2>
+        <input name="keyword" placeholder="Từ khóa" th:value="${keyword}">
+        <div class="inline-form">
+            <select name="maDanhMuc">
+                <option value="">Tất cả danh mục</option>
+                <option th:each="danhMuc : ${danhMucs}" th:value="${danhMuc.maDanhMuc}" th:selected="${maDanhMuc == danhMuc.maDanhMuc}" th:text="${danhMuc.tenDanhMuc}"></option>
+            </select>
+            <select name="maThuongHieu">
+                <option value="">Tất cả thương hiệu</option>
+                <option th:each="thuongHieu : ${thuongHieus}" th:value="${thuongHieu.maThuongHieu}" th:selected="${maThuongHieu == thuongHieu.maThuongHieu}" th:text="${thuongHieu.tenThuongHieu}"></option>
+            </select>
+        </div>
+        <div class="inline-form">
+            <input type="number" name="giaTu" min="0" step="1000" placeholder="Giá từ" th:value="${giaTu}">
+            <input type="number" name="giaDen" min="0" step="1000" placeholder="Giá đến" th:value="${giaDen}">
+            <select name="tinhTrang">
+                <option value="" th:selected="${#strings.isEmpty(tinhTrang)}">Tất cả tình trạng</option>
+                <option value="conHang" th:selected="${tinhTrang == 'conHang'}">Còn hàng</option>
+                <option value="hetHang" th:selected="${tinhTrang == 'hetHang'}">Hết hàng</option>
+            </select>
+            <select name="sapXep">
+                <option value="newest" th:selected="${sapXep == 'newest'}">Mới nhất</option>
+                <option value="priceAsc" th:selected="${sapXep == 'priceAsc'}">Giá tăng dần</option>
+                <option value="priceDesc" th:selected="${sapXep == 'priceDesc'}">Giá giảm dần</option>
+                <option value="stockDesc" th:selected="${sapXep == 'stockDesc'}">Tồn kho nhiều</option>
+            </select>
+        </div>
+        <button type="submit">Áp dụng bộ lọc</button>
+    </form>
+
+    <div th:if="${success}" class="alert success" th:text="${success}"></div>
+    <div th:if="${error}" class="alert error" th:text="${error}"></div>
+
+    <section class="panel account-panel" th:if="${currentUser != null}">
+        <div>
+            <p class="eyebrow">Đã đăng nhập</p>
+            <h2 th:text="${currentUser.hoTen}">Tên người dùng</h2>
+            <p class="muted" th:text="${currentUser.email}">email@example.com</p>
+        </div>
+        <form th:action="@{/dang-xuat}" method="post">
+            <button class="button outline" type="submit">Đăng xuất</button>
+        </form>
+    </section>
+
+    <section class="editorial-grid">
+        <article class="editorial-card editorial-large">
+            <div>
+                <p class="eyebrow">Đi làm hằng ngày</p>
+                <h2>Túi phom cứng</h2>
+                <p>Thiết kế gọn gàng, dễ đựng đồ và phù hợp với phong cách công sở.</p>
+                <a class="text-link" href="#new-arrivals">Xem bộ sưu tập</a>
+            </div>
+        </article>
+        <article class="editorial-card">
+            <div>
+                <p class="eyebrow">Cuối tuần</p>
+                <h2>Túi mềm linh hoạt</h2>
+                <p>Lựa chọn nhẹ, dễ phối và tiện dùng mỗi ngày.</p>
+            </div>
+        </article>
+        <article class="editorial-card tone-dark">
+            <div>
+                <p class="eyebrow">Sắp hết hàng</p>
+                <h2>Mua trước khi hết màu</h2>
+                <p>Tồn kho được hiển thị trực tiếp trên từng sản phẩm.</p>
+            </div>
+        </article>
+    </section>
+
+    <section id="categories" class="section-heading">
+        <div>
+            <p class="eyebrow">Mua theo danh mục</p>
+            <h2>Danh mục nổi bật</h2>
+        </div>
+        <div class="category-row">
+            <span th:each="danhMuc : ${danhMucs}" th:text="${danhMuc.tenDanhMuc}">Danh mục</span>
+        </div>
+    </section>
+
+    <section id="new-arrivals" class="section-heading">
+        <div>
+            <p class="eyebrow">Sản phẩm mới</p>
+            <h2>Sản phẩm đang bán</h2>
+        </div>
+        <p class="muted">Giá, tồn kho và biến thể được cập nhật theo dữ liệu hiện tại.</p>
+    </section>
+
+    <section class="product-grid">
+        <article class="product-card" th:each="sanPham : ${sanPhams}">
+            <div class="product-image">
+                <img th:if="${!#strings.isEmpty(sanPham.anhChinh)}" th:src="@{${sanPham.anhChinh}}" alt="Ảnh sản phẩm">
+                <span th:if="${#strings.isEmpty(sanPham.anhChinh)}">BAG</span>
+                <p class="image-stock" th:classappend="${sanPham.conHang ? '' : ' out'}"
+                   th:text="${sanPham.conHang ? 'Còn ' + sanPham.tongTonKho : 'Hết hàng'}">Còn hàng</p>
+            </div>
+            <div class="product-info">
+                <p class="muted" th:text="${sanPham.thuongHieu != null ? sanPham.thuongHieu.tenThuongHieu : 'Chưa có thương hiệu'}">Thương hiệu</p>
+                <h2 th:text="${sanPham.tenSanPham}">Tên sản phẩm</h2>
+                <div class="product-meta">
+                    <p class="price" th:text="${#numbers.formatDecimal(sanPham.giaThapNhat, 0, 'COMMA', 0, 'POINT')} + ' VND'">0 VND</p>
+                    <p class="stock-badge" th:classappend="${sanPham.conHang ? '' : ' out'}"
+                       th:text="${sanPham.conHang ? sanPham.tongTonKho + ' sản phẩm' : 'Hết hàng'}">Còn hàng</p>
+                </div>
+                <a class="button outline" th:href="@{/san-pham/{id}(id=${sanPham.maSanPham})}">Xem chi tiết</a>
+            </div>
+        </article>
+    </section>
+
+    <p class="empty" th:if="${#lists.isEmpty(sanPhams)}">Chưa có sản phẩm phù hợp.</p>
+</main>
+
+<section id="dang-nhap" class="auth-modal" th:if="${currentUser == null}">
+    <a class="modal-backdrop" href="#"></a>
+    <div class="auth-dialog">
+        <a class="modal-close" href="#" aria-label="Đóng">x</a>
+        <p class="eyebrow">Tài khoản</p>
+        <h2>Đăng nhập</h2>
+        <form class="form-grid" th:action="@{/dang-nhap}" method="post">
+            <input type="hidden" name="returnTo" value="/">
+            <label>Email</label>
+            <input type="email" name="email" placeholder="admin@shop.com" required>
+            <label>Mật khẩu</label>
+            <input type="password" name="matKhau" placeholder="Mật khẩu" required>
+            <button type="submit">Đăng nhập</button>
+        </form>
+        <p class="muted">Tài khoản mẫu trong SQL: admin@shop.com / 123</p>
+        <p class="auth-switch">Chưa có tài khoản? <a href="#dang-ky">Đăng ký ngay</a></p>
+    </div>
+</section>
+
+<section id="dang-ky" class="auth-modal" th:if="${currentUser == null}">
+    <a class="modal-backdrop" href="#"></a>
+    <div class="auth-dialog">
+        <a class="modal-close" href="#" aria-label="Đóng">x</a>
+        <p class="eyebrow">Khách mới</p>
+        <h2>Đăng ký</h2>
+        <form class="form-grid" th:action="@{/dang-ky}" method="post">
+            <input type="hidden" name="returnTo" value="/">
+            <label>Họ tên</label>
+            <input name="hoTen" placeholder="Nguyễn Văn A" required>
+            <label>Email</label>
+            <input type="email" name="email" placeholder="email@example.com" required>
+            <label>Số điện thoại</label>
+            <input name="soDienThoai" placeholder="0901234567">
+            <label>Mật khẩu</label>
+            <input type="password" name="matKhau" placeholder="Nhập mật khẩu" required>
+            <button type="submit">Tạo tài khoản</button>
+        </form>
+        <p class="auth-switch">Đã có tài khoản? <a href="#dang-nhap">Đăng nhập</a></p>
+    </div>
+</section>
+
+<footer class="site-footer">
+    <section class="newsletter">
+        <p class="eyebrow">Nhận tin mới</p>
+        <h2>Cập nhật bộ sưu tập và ưu đãi mới</h2>
+        <form class="newsletter-form">
+            <input type="email" placeholder="Email của bạn">
+            <button type="button">Đăng ký</button>
+        </form>
+    </section>
+    <section class="footer-grid">
+        <div>
+            <h3>Bag Store</h3>
+            <p>Demo shop túi xách với trải nghiệm mua hàng rõ ràng, hiển thị tồn kho và giỏ hàng theo tài khoản.</p>
+        </div>
+        <div>
+            <h3>Mua sắm</h3>
+            <a th:href="@{/}">Sản phẩm</a>
+            <a th:href="@{/gio-hang}">Giỏ hàng</a>
+            <a th:href="@{/don-hang}">Đơn hàng</a>
+        </div>
+        <div>
+            <h3>Tài khoản</h3>
+            <a th:href="@{/tai-khoan}">Thông tin cá nhân</a>
+            <a th:href="@{/tai-khoan}">Địa chỉ giao hàng</a>
+        </div>
+    </section>
+</footer>
+</body>
+</html>

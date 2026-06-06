@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Admin - Người dùng</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body>
+<header class="site-header admin">
+    <a class="brand" th:href="@{/admin/san-pham}">Admin Bag Store</a>
+    <nav>
+        <a th:href="@{/admin/san-pham}">Sản phẩm</a>
+        <a th:href="@{/admin/bien-the}">Biến thể</a>
+        <a th:href="@{/admin/don-hang}">Đơn hàng</a>
+        <a th:href="@{/admin/doi-tra}">Đổi/trả</a>
+        <a th:href="@{/admin/nguoi-dung}">Người dùng</a>
+    </nav>
+</header>
+<main class="container">
+    <h1>Người dùng</h1>
+    <div th:if="${success}" class="alert success" th:text="${success}"></div>
+    <section class="table-card">
+        <table>
+            <thead><tr><th>Mã</th><th>Họ tên</th><th>Email</th><th>SĐT</th><th>Vai trò</th><th>Trạng thái</th><th>Cập nhật</th></tr></thead>
+            <tbody>
+            <tr th:each="user : ${nguoiDungs}">
+                <td th:text="${user.maNguoiDung}">1</td>
+                <td th:text="${user.hoTen}">Ho ten</td>
+                <td th:text="${user.email}">email</td>
+                <td th:text="${user.soDienThoai}">sdt</td>
+                <td th:text="${user.vaiTro}">Người Dùng</td>
+                <td><span class="status" th:text="${user.trangThai}">Hoạt Động</span></td>
+                <td>
+                    <form class="inline-form" th:action="@{/admin/nguoi-dung/{id}/cap-nhat(id=${user.maNguoiDung})}" method="post">
+                        <select name="vaiTro">
+                            <option value="Người Dùng" th:selected="${user.vaiTro == 'Người Dùng'}">Người Dùng</option>
+                            <option value="Admin" th:selected="${user.vaiTro == 'Admin'}">Admin</option>
+                        </select>
+                        <select name="trangThai">
+                            <option value="Hoạt Động" th:selected="${user.trangThai == 'Hoạt Động'}">Hoạt Động</option>
+                            <option value="Tạm Khóa" th:selected="${user.trangThai == 'Tạm Khóa'}">Tạm Khóa</option>
+                        </select>
+                        <button type="submit">Lưu</button>
+                    </form>
+                </td>
+            </tr>
+            </tbody>
+        </table>
+    </section>
+</main>
+</body>
+</html>

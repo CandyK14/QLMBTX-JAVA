@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Admin - Sản phẩm</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body>
+<header class="site-header admin">
+    <a class="brand" th:href="@{/admin/san-pham}">Admin Bag Store</a>
+    <nav>
+        <a th:href="@{/}">Website</a>
+        <a th:href="@{/admin/bien-the}">Biến thể</a>
+        <a th:href="@{/admin/danh-muc}">Danh mục</a>
+        <a th:href="@{/admin/thuong-hieu}">Thương hiệu</a>
+        <a th:href="@{/admin/khuyen-mai}">Khuyến mãi</a>
+        <a th:href="@{/admin/doi-tra}">Đổi/trả</a>
+        <a th:href="@{/admin/nguoi-dung}">Người dùng</a>
+        <a th:href="@{/admin/san-pham}">Sản phẩm</a>
+        <a th:href="@{/admin/don-hang}">Đơn hàng</a>
+        <form class="nav-form" th:action="@{/dang-xuat}" method="post">
+            <button class="link-button" type="submit">Đăng xuất</button>
+        </form>
+    </nav>
+</header>
+
+<main class="container">
+    <div class="page-title">
+        <div>
+            <p class="eyebrow">Quản trị</p>
+            <h1>Sản phẩm</h1>
+        </div>
+        <a class="button" th:href="@{/admin/san-pham/them}">Thêm sản phẩm</a>
+    </div>
+
+    <div th:if="${success}" class="alert success" th:text="${success}"></div>
+    <div th:if="${error}" class="alert error" th:text="${error}"></div>
+
+    <section class="table-card">
+        <table>
+            <thead>
+            <tr>
+                <th>Mã</th>
+                <th>Tên sản phẩm</th>
+                <th>Danh mục</th>
+                <th>Thương hiệu</th>
+                <th>Giá từ</th>
+                <th>Trạng thái</th>
+                <th></th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="sanPham : ${sanPhams}">
+                <td th:text="${sanPham.maSanPham}">1</td>
+                <td th:text="${sanPham.tenSanPham}">Tên sản phẩm</td>
+                <td th:text="${sanPham.danhMuc != null ? sanPham.danhMuc.tenDanhMuc : '-'}">Danh mục</td>
+                <td th:text="${sanPham.thuongHieu != null ? sanPham.thuongHieu.tenThuongHieu : '-'}">Thương hiệu</td>
+                <td th:text="${#numbers.formatDecimal(sanPham.giaThapNhat, 0, 'COMMA', 0, 'POINT')} + ' VND'">0 VND</td>
+                <td><span class="status" th:text="${sanPham.trangThai}">Hoạt Động</span></td>
+                <td class="actions">
+                    <a class="button outline" th:href="@{/admin/san-pham/{id}/sua(id=${sanPham.maSanPham})}">Sửa</a>
+                    <form th:action="@{/admin/san-pham/{id}/xoa(id=${sanPham.maSanPham})}" method="post">
+                        <button class="danger" type="submit">Xóa mềm</button>
+                    </form>
+                </td>
+            </tr>
+            </tbody>
+        </table>
+    </section>
+</main>
+</body>
+</html>

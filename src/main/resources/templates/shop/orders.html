@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Đơn hàng</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body>
+<header class="site-header">
+    <a class="brand" th:href="@{/}">Bag Store</a>
+    <nav>
+        <a th:href="@{/}">Sản phẩm</a>
+        <a th:if="${currentUser == null or currentUser.vaiTro != 'Admin'}" th:href="@{/gio-hang}">Giỏ hàng (<span th:text="${cartCount}">0</span>)</a>
+        <a th:if="${currentUser == null or currentUser.vaiTro != 'Admin'}" th:href="@{/don-hang}">Đơn hàng</a>
+        <a th:if="${currentUser != null and currentUser.vaiTro == 'Admin'}" th:href="@{/admin/san-pham}">Admin</a>
+    </nav>
+    <div class="header-account">
+        <a th:if="${currentUser == null}" class="login-link" href="#dang-nhap">Đăng nhập</a>
+        <div th:if="${currentUser != null}" class="user-menu">
+            <button class="user-menu-trigger" type="button" th:text="|Xin chào, ${currentUser.hoTen}|">Xin chào</button>
+            <div class="user-dropdown">
+                <a th:href="@{/tai-khoan}">Tài khoản</a>
+                <form class="nav-form" th:action="@{/dang-xuat}" method="post">
+                    <button class="link-button" type="submit">Đăng xuất</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</header>
+
+<main class="container">
+    <h1>Đơn hàng của tôi</h1>
+    <div th:if="${success}" class="alert success" th:text="${success}"></div>
+    <div th:if="${error}" class="alert error" th:text="${error}"></div>
+
+    <section class="table-card" th:if="${!#lists.isEmpty(donHangs)}">
+        <table>
+            <thead>
+            <tr>
+                <th>Mã đơn</th>
+                <th>Ngày đặt</th>
+                <th>Trạng thái</th>
+                <th>Thanh toán</th>
+                <th>Tổng tiền</th>
+                <th></th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="donHang : ${donHangs}">
+                <td th:text="${donHang.maDonHang}">1</td>
+                <td th:text="${#temporals.format(donHang.ngayDat, 'dd/MM/yyyy HH:mm')}">01/01/2026</td>
+                <td><span class="status" th:text="${donHang.trangThai}">Chờ Xử Lý</span></td>
+                <td th:text="${donHang.trangThaiThanhToan}">Chưa Thanh Toán</td>
+                <td th:text="${#numbers.formatDecimal(donHang.tongThanhToan, 0, 'COMMA', 0, 'POINT')} + ' VND'">0 VND</td>
+                <td class="actions">
+                    <a class="button outline" th:href="@{/don-hang/{id}(id=${donHang.maDonHang})}">Chi tiết</a>
+                    <form th:if="${donHang.trangThai == 'Chờ Xử Lý'}" th:action="@{/don-hang/{id}/huy(id=${donHang.maDonHang})}" method="post">
+                        <button class="danger" type="submit">Hủy</button>
+                    </form>
+                </td>
+            </tr>
+            </tbody>
+        </table>
+    </section>
+    <p class="empty" th:if="${#lists.isEmpty(donHangs)}">Chưa có đơn hàng.</p>
+</main>
+</body>
+</html>

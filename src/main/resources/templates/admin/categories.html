@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Admin - Danh mục</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body>
+<header class="site-header admin">
+    <a class="brand" th:href="@{/admin/san-pham}">Admin Bag Store</a>
+    <nav>
+        <a th:href="@{/admin/san-pham}">Sản phẩm</a>
+        <a th:href="@{/admin/bien-the}">Biến thể</a>
+        <a th:href="@{/admin/danh-muc}">Danh mục</a>
+        <a th:href="@{/admin/thuong-hieu}">Thương hiệu</a>
+        <a th:href="@{/admin/khuyen-mai}">Khuyến mãi</a>
+        <a th:href="@{/admin/don-hang}">Đơn hàng</a>
+        <a th:href="@{/admin/doi-tra}">Đổi/trả</a>
+        <a th:href="@{/admin/nguoi-dung}">Người dùng</a>
+    </nav>
+</header>
+<main class="container">
+    <h1>Danh mục</h1>
+    <div th:if="${success}" class="alert success" th:text="${success}"></div>
+    <form class="panel form-grid" th:action="@{/admin/danh-muc/luu}" method="post">
+        <label>Tên danh mục</label>
+        <input name="tenDanhMuc" required>
+        <label>Mô tả</label>
+        <textarea name="moTa"></textarea>
+        <label>Ảnh đại diện</label>
+        <input name="anhDaiDien" placeholder="/img/category.jpg">
+        <label>Trạng thái</label>
+        <select name="trangThai">
+            <option value="Hoạt Động">Hoạt Động</option>
+            <option value="Ngừng Kinh Doanh">Ngừng Kinh Doanh</option>
+        </select>
+        <button type="submit">Thêm danh mục</button>
+    </form>
+    <section class="table-card">
+        <table>
+            <thead><tr><th>Mã</th><th>Tên</th><th>Mô tả</th><th>Trạng thái</th><th>Cập nhật</th></tr></thead>
+            <tbody>
+            <tr th:each="danhMuc : ${danhMucs}">
+                <td th:text="${danhMuc.maDanhMuc}">1</td>
+                <td th:text="${danhMuc.tenDanhMuc}">Ten</td>
+                <td th:text="${danhMuc.moTa}">Mo ta</td>
+                <td><span class="status" th:text="${danhMuc.trangThai}">Hoạt Động</span></td>
+                <td>
+                    <form class="inline-form" th:action="@{/admin/danh-muc/luu}" method="post">
+                        <input type="hidden" name="maDanhMuc" th:value="${danhMuc.maDanhMuc}">
+                        <input name="tenDanhMuc" th:value="${danhMuc.tenDanhMuc}" required>
+                        <input name="moTa" th:value="${danhMuc.moTa}">
+                        <input name="anhDaiDien" th:value="${danhMuc.anhDaiDien}">
+                        <select name="trangThai">
+                            <option value="Hoạt Động" th:selected="${danhMuc.trangThai == 'Hoạt Động'}">Hoạt Động</option>
+                            <option value="Ngừng Kinh Doanh" th:selected="${danhMuc.trangThai == 'Ngừng Kinh Doanh'}">Ngừng Kinh Doanh</option>
+                        </select>
+                        <button type="submit">Lưu</button>
+                    </form>
+                </td>
+            </tr>
+            </tbody>
+        </table>
+    </section>
+</main>
+</body>
+</html>

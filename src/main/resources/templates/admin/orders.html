@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Admin - Đơn hàng</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body>
+<header class="site-header admin">
+    <a class="brand" th:href="@{/admin/san-pham}">Admin Bag Store</a>
+    <nav>
+        <a th:href="@{/}">Website</a>
+        <a th:href="@{/admin/bien-the}">Biến thể</a>
+        <a th:href="@{/admin/danh-muc}">Danh mục</a>
+        <a th:href="@{/admin/thuong-hieu}">Thương hiệu</a>
+        <a th:href="@{/admin/khuyen-mai}">Khuyến mãi</a>
+        <a th:href="@{/admin/doi-tra}">Đổi/trả</a>
+        <a th:href="@{/admin/nguoi-dung}">Người dùng</a>
+        <a th:href="@{/admin/san-pham}">Sản phẩm</a>
+        <a th:href="@{/admin/don-hang}">Đơn hàng</a>
+        <form class="nav-form" th:action="@{/dang-xuat}" method="post">
+            <button class="link-button" type="submit">Đăng xuất</button>
+        </form>
+    </nav>
+</header>
+
+<main class="container">
+    <div class="page-title">
+        <div>
+            <p class="eyebrow">Quản trị</p>
+            <h1>Đơn hàng</h1>
+        </div>
+    </div>
+
+    <div th:if="${success}" class="alert success" th:text="${success}"></div>
+    <div th:if="${error}" class="alert error" th:text="${error}"></div>
+
+    <section class="table-card">
+        <table>
+            <thead>
+            <tr>
+                <th>Mã đơn</th>
+                <th>Khách hàng</th>
+                <th>Ngày đặt</th>
+                <th>Tổng thanh toán</th>
+                <th>Trạng thái</th>
+                <th>Cập nhật</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="donHang : ${donHangs}">
+                <td th:text="${donHang.maDonHang}">1</td>
+                <td th:text="${donHang.nguoiDung.hoTen}">Khách hàng</td>
+                <td th:text="${donHang.ngayDat != null ? #temporals.format(donHang.ngayDat, 'dd/MM/yyyy HH:mm') : ''}">Ngày</td>
+                <td th:text="${#numbers.formatDecimal(donHang.tongThanhToan, 0, 'COMMA', 0, 'POINT')} + ' VND'">0 VND</td>
+                <td><span class="status" th:text="${donHang.trangThai}">Chờ Xử Lý</span></td>
+                <td>
+                    <form class="inline-form" th:action="@{/admin/don-hang/{id}/cap-nhat(id=${donHang.maDonHang})}" method="post">
+                        <select name="trangThai">
+                            <option value="Chờ Xử Lý" th:selected="${donHang.trangThai == 'Chờ Xử Lý'}">Chờ Xử Lý</option>
+                            <option value="Đang Giao" th:selected="${donHang.trangThai == 'Đang Giao'}">Đang Giao</option>
+                            <option value="Đã Giao" th:selected="${donHang.trangThai == 'Đã Giao'}">Đã Giao</option>
+                            <option value="Đã Hủy" th:selected="${donHang.trangThai == 'Đã Hủy'}">Đã Hủy</option>
+                        </select>
+                        <button type="submit">Lưu</button>
+                    </form>
+                </td>
+            </tr>
+            </tbody>
+        </table>
+    </section>
+</main>
+</body>
+</html>

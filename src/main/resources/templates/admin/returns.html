@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Admin - Đổi trả</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body>
+<header class="site-header admin">
+    <a class="brand" th:href="@{/admin/san-pham}">Admin Bag Store</a>
+    <nav>
+        <a th:href="@{/admin/san-pham}">Sản phẩm</a>
+        <a th:href="@{/admin/bien-the}">Biến thể</a>
+        <a th:href="@{/admin/khuyen-mai}">Khuyến mãi</a>
+        <a th:href="@{/admin/don-hang}">Đơn hàng</a>
+        <a th:href="@{/admin/doi-tra}">Đổi/trả</a>
+        <a th:href="@{/admin/nguoi-dung}">Người dùng</a>
+    </nav>
+</header>
+<main class="container">
+    <h1>Phiếu đổi/trả</h1>
+    <div th:if="${success}" class="alert success" th:text="${success}"></div>
+    <div th:if="${error}" class="alert error" th:text="${error}"></div>
+    <section class="table-card">
+        <table>
+            <thead>
+            <tr>
+                <th>Mã</th>
+                <th>Khách</th>
+                <th>Đơn hàng</th>
+                <th>Sản phẩm</th>
+                <th>Loai</th>
+                <th>Lý do</th>
+                <th>Trạng thái</th>
+                <th>Xử lý</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="phieu : ${phieuDoiTras}">
+                <td th:text="${phieu.maPhieuDoiTra}">1</td>
+                <td th:text="${phieu.nguoiDung.hoTen}">Khách</td>
+                <td th:text="${phieu.chiTietDonHang.donHang.maDonHang}">1</td>
+                <td th:text="${phieu.chiTietDonHang.bienThe.sanPham.tenSanPham + ' - ' + phieu.chiTietDonHang.bienThe.mauSac}">Sản phẩm</td>
+                <td th:text="${phieu.loaiYeuCau}">Đổi</td>
+                <td th:text="${phieu.lyDo}">Ly do</td>
+                <td><span class="status" th:text="${phieu.trangThai}">Chờ Xử Lý</span></td>
+                <td>
+                    <form class="form-grid" th:action="@{/admin/doi-tra/{id}/cap-nhat(id=${phieu.maPhieuDoiTra})}" method="post">
+                        <select name="trangThai">
+                            <option value="Chờ Xử Lý" th:selected="${phieu.trangThai == 'Chờ Xử Lý'}">Chờ Xử Lý</option>
+                            <option value="Đã Duyệt" th:selected="${phieu.trangThai == 'Đã Duyệt'}">Đã Duyệt</option>
+                            <option value="Từ Chối" th:selected="${phieu.trangThai == 'Từ Chối'}">Từ Chối</option>
+                            <option value="Hoàn Tất" th:selected="${phieu.trangThai == 'Hoàn Tất'}">Hoàn Tất</option>
+                        </select>
+                        <textarea name="ghiChuAdmin" rows="2" th:text="${phieu.ghiChuAdmin}" placeholder="Ghi chú admin"></textarea>
+                        <button type="submit">Lưu</button>
+                    </form>
+                </td>
+            </tr>
+            </tbody>
+        </table>
+    </section>
+</main>
+</body>
+</html>

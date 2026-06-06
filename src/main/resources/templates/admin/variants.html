@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Admin - Biến thể</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body>
+<header class="site-header admin">
+    <a class="brand" th:href="@{/admin/san-pham}">Admin Bag Store</a>
+    <nav>
+        <a th:href="@{/}">Website</a>
+        <a th:href="@{/admin/san-pham}">Sản phẩm</a>
+        <a th:href="@{/admin/bien-the}">Biến thể</a>
+        <a th:href="@{/admin/danh-muc}">Danh mục</a>
+        <a th:href="@{/admin/thuong-hieu}">Thương hiệu</a>
+        <a th:href="@{/admin/khuyen-mai}">Khuyến mãi</a>
+        <a th:href="@{/admin/don-hang}">Đơn hàng</a>
+        <a th:href="@{/admin/doi-tra}">Đổi/trả</a>
+        <a th:href="@{/admin/nguoi-dung}">Người dùng</a>
+    </nav>
+</header>
+
+<main class="container">
+    <div class="page-title">
+        <div>
+            <p class="eyebrow">Quản trị</p>
+            <h1>Biến thể và hình ảnh</h1>
+        </div>
+    </div>
+
+    <div th:if="${success}" class="alert success" th:text="${success}"></div>
+    <div th:if="${error}" class="alert error" th:text="${error}"></div>
+
+    <form class="panel form-grid" th:action="@{/admin/bien-the/luu}" method="post">
+        <h2>Thêm/cập nhật biến thể</h2>
+        <input type="hidden" name="maBienThe">
+        <label>Sản phẩm</label>
+        <select name="maSanPham" required>
+            <option th:each="sanPham : ${sanPhams}" th:value="${sanPham.maSanPham}" th:selected="${maSanPham == sanPham.maSanPham}" th:text="${sanPham.tenSanPham}"></option>
+        </select>
+        <label>SKU</label>
+        <input name="sku" required>
+        <label>Màu sắc</label>
+        <input name="mauSac">
+        <label>Kích thước (dài/rộng/cao cm)</label>
+        <div class="inline-form">
+            <input type="number" step="0.1" name="chieuDaiCm" placeholder="Dai">
+            <input type="number" step="0.1" name="chieuRongCm" placeholder="Rong">
+            <input type="number" step="0.1" name="chieuCaoCm" placeholder="Cao">
+        </div>
+        <label>Cân nặng gram</label>
+        <input type="number" name="canNangGram" min="0">
+        <label>Giá bán / Giá gốc / Tồn kho</label>
+        <div class="inline-form">
+            <input type="number" name="giaBan" min="0" step="1000" placeholder="Giá bán" required>
+            <input type="number" name="giaGoc" min="0" step="1000" placeholder="Giá gốc">
+            <input type="number" name="soLuongTonKho" min="0" value="0" placeholder="Tồn kho">
+        </div>
+        <label>Trạng thái</label>
+        <select name="trangThai">
+            <option value="Hoạt Động">Hoạt Động</option>
+            <option value="Ngừng Kinh Doanh">Ngừng Kinh Doanh</option>
+            <option value="Đã Xóa">Đã Xóa</option>
+        </select>
+        <button type="submit">Lưu biến thể</button>
+    </form>
+
+    <section class="table-card">
+        <table>
+            <thead>
+            <tr>
+                <th>SKU</th>
+                <th>Sản phẩm</th>
+                <th>Màu</th>
+                <th>Giá</th>
+                <th>Ton</th>
+                <th>Hình ảnh</th>
+                <th>Cập nhật nhanh</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="bienThe : ${bienThes}">
+                <td th:text="${bienThe.sku}">SKU</td>
+                <td th:text="${bienThe.sanPham.tenSanPham}">Sản phẩm</td>
+                <td th:text="${bienThe.mauSac}">Mau</td>
+                <td th:text="${#numbers.formatDecimal(bienThe.giaBan, 0, 'COMMA', 0, 'POINT')}">0</td>
+                <td th:text="${bienThe.soLuongTonKhoAnToan}">0</td>
+                <td>
+                    <div th:each="hinhAnh : ${bienThe.hinhAnhSanPhams}">
+                        <span th:text="${hinhAnh.laAnhChinh ? '[Chính] ' + hinhAnh.url : hinhAnh.url}">url</span>
+                        <form class="inline-form" th:action="@{/admin/hinh-anh/{id}/xoa(id=${hinhAnh.maHinhAnh})}" method="post">
+                            <button class="danger" type="submit">Xóa</button>
+                        </form>
+                    </div>
+                    <form class="form-grid" th:action="@{/admin/bien-the/{id}/hinh-anh(id=${bienThe.maBienThe})}" method="post">
+                        <input name="url" placeholder="/img/tui.jpg" required>
+                        <label class="check-row"><input type="checkbox" name="laAnhChinh" value="true"> Ảnh chính</label>
+                        <button type="submit">Thêm ảnh</button>
+                    </form>
+                </td>
+                <td>
+                    <form class="form-grid" th:action="@{/admin/bien-the/luu}" method="post">
+                        <input type="hidden" name="maBienThe" th:value="${bienThe.maBienThe}">
+                        <input type="hidden" name="maSanPham" th:value="${bienThe.sanPham.maSanPham}">
+                        <input name="sku" th:value="${bienThe.sku}" required>
+                        <input name="mauSac" th:value="${bienThe.mauSac}">
+                        <input type="number" step="0.1" name="chieuDaiCm" th:value="${bienThe.chieuDaiCm}">
+                        <input type="number" step="0.1" name="chieuRongCm" th:value="${bienThe.chieuRongCm}">
+                        <input type="number" step="0.1" name="chieuCaoCm" th:value="${bienThe.chieuCaoCm}">
+                        <input type="number" name="canNangGram" th:value="${bienThe.canNangGram}">
+                        <input type="number" name="giaBan" th:value="${bienThe.giaBan}" required>
+                        <input type="number" name="giaGoc" th:value="${bienThe.giaGoc}">
+                        <input type="number" name="soLuongTonKho" th:value="${bienThe.soLuongTonKhoAnToan}">
+                        <select name="trangThai">
+                            <option value="Hoạt Động" th:selected="${bienThe.trangThai == 'Hoạt Động'}">Hoạt Động</option>
+                            <option value="Ngừng Kinh Doanh" th:selected="${bienThe.trangThai == 'Ngừng Kinh Doanh'}">Ngừng Kinh Doanh</option>
+                            <option value="Đã Xóa" th:selected="${bienThe.trangThai == 'Đã Xóa'}">Đã Xóa</option>
+                        </select>
+                        <button type="submit">Lưu</button>
+                    </form>
+                    <form th:action="@{/admin/bien-the/{id}/xoa(id=${bienThe.maBienThe})}" method="post">
+                        <button class="danger" type="submit">Xóa mềm</button>
+                    </form>
+                </td>
+            </tr>
+            </tbody>
+        </table>
+    </section>
+</main>
+</body>
+</html>
