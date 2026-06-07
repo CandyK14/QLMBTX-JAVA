@@ -8,10 +8,10 @@ import java.util.List;
 import java.util.Optional;
 
 public interface DonHangRepository extends JpaRepository<DonHang, Integer> {
-    @EntityGraph(attributePaths = {"nguoiDung", "diaChiGiao", "chiTietDonHangs", "chiTietDonHangs.bienThe", "chiTietDonHangs.bienThe.sanPham"})
+    @EntityGraph(attributePaths = {"nguoiDung", "diaChiGiao", "chiTietDonHangs", "chiTietDonHangs.bienThe", "chiTietDonHangs.bienThe.sanPham", "chiTietDonHangs.bienThe.hinhAnhSanPhams"})
     List<DonHang> findByNguoiDung_MaNguoiDungOrderByMaDonHangDesc(Integer maNguoiDung);
 
-    @EntityGraph(attributePaths = {"nguoiDung", "diaChiGiao", "chiTietDonHangs", "chiTietDonHangs.bienThe", "chiTietDonHangs.bienThe.sanPham"})
+    @EntityGraph(attributePaths = {"nguoiDung", "diaChiGiao", "chiTietDonHangs", "chiTietDonHangs.bienThe", "chiTietDonHangs.bienThe.sanPham", "chiTietDonHangs.bienThe.hinhAnhSanPhams"})
     Optional<DonHang> findByMaDonHangAndNguoiDung_MaNguoiDung(Integer maDonHang, Integer maNguoiDung);
 
     @EntityGraph(attributePaths = {"nguoiDung", "diaChiGiao"})

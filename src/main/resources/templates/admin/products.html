@@ -60,8 +60,8 @@
                 <td><span class="status" th:text="${sanPham.trangThai}">Hoạt Động</span></td>
                 <td class="actions">
                     <a class="button outline" th:href="@{/admin/san-pham/{id}/sua(id=${sanPham.maSanPham})}">Sửa</a>
-                    <form th:action="@{/admin/san-pham/{id}/xoa(id=${sanPham.maSanPham})}" method="post">
-                        <button class="danger" type="submit">Xóa mềm</button>
+                    <form th:action="@{/admin/san-pham/{id}/xoa(id=${sanPham.maSanPham})}" method="post" onsubmit="return confirm('Bạn có chắc muốn xóa sản phẩm này không?');">
+                        <button class="danger" type="submit">Xóa</button>
                     </form>
                 </td>
             </tr>

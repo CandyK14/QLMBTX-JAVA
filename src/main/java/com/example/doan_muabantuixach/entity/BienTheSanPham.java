@@ -11,6 +11,7 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.Table;
+import jakarta.persistence.Transient;
 import org.hibernate.annotations.BatchSize;
 import java.util.LinkedHashSet;
 import java.util.Set;
@@ -61,6 +62,16 @@ public class BienTheSanPham {
     @OneToMany(mappedBy = "bienThe", cascade = CascadeType.ALL)
     @BatchSize(size = 20)
     private Set<HinhAnhSanPham> hinhAnhSanPhams = new LinkedHashSet<>();
+
+    @Transient
+    public String getAnhChinh() {
+        return hinhAnhSanPhams.stream()
+                .filter(hinhAnh -> Boolean.TRUE.equals(hinhAnh.getLaAnhChinh()))
+                .map(HinhAnhSanPham::getUrl)
+                .findFirst()
+                .or(() -> hinhAnhSanPhams.stream().map(HinhAnhSanPham::getUrl).findFirst())
+                .orElse("");
+    }
 
     public Integer getMaBienThe() {
         return maBienThe;

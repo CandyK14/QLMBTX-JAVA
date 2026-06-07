@@ -34,35 +34,43 @@
     <a class="text-link back-link" th:href="@{/}">Trở về danh sách</a>
     <section class="detail-layout">
         <div class="detail-image">
-            <img th:if="${!#strings.isEmpty(sanPham.anhChinh)}" th:src="@{${sanPham.anhChinh}}" alt="Ảnh sản phẩm">
-            <span th:if="${#strings.isEmpty(sanPham.anhChinh)}">BAG</span>
+            <img id="variantImage"
+                 th:src="${selectedBienThe != null and !#strings.isEmpty(selectedBienThe.anhChinh) ? selectedBienThe.anhChinh : ''}"
+                 th:style="${selectedBienThe != null and !#strings.isEmpty(selectedBienThe.anhChinh) ? '' : 'display: none'}"
+                 alt="Ảnh sản phẩm">
+            <span id="variantPlaceholder"
+                  th:style="${selectedBienThe != null and !#strings.isEmpty(selectedBienThe.anhChinh) ? 'display: none' : ''}">BAG</span>
         </div>
 
         <div class="panel product-purchase-panel">
             <p class="eyebrow" th:text="${sanPham.thuongHieu != null ? sanPham.thuongHieu.tenThuongHieu : 'Thương hiệu'}">Thương hiệu</p>
             <h1 th:text="${sanPham.tenSanPham}">Tên sản phẩm</h1>
-            <p class="price detail-price" th:text="${#numbers.formatDecimal(sanPham.giaThapNhat, 0, 'COMMA', 0, 'POINT')} + ' VND'">0 VND</p>
+            <p id="variantPrice" class="price detail-price" th:text="${selectedBienThe != null ? #numbers.formatDecimal(selectedBienThe.giaBan, 0, 'COMMA', 0, 'POINT') + ' VND' : #numbers.formatDecimal(sanPham.giaThapNhat, 0, 'COMMA', 0, 'POINT') + ' VND'}">0 VND</p>
             <p th:text="${sanPham.moTa}">Mô tả</p>
             <div class="specs">
                 <span th:text="'Chất liệu: ' + (${sanPham.chatLieuChinh} ?: 'Đang cập nhật')">Chất liệu</span>
                 <span th:text="'Dịp dùng: ' + (${sanPham.dipSuDung} ?: 'Đang cập nhật')">Dịp dùng</span>
                 <span th:text="'Bộ sưu tập: ' + (${sanPham.boSuuTap} ?: 'Đang cập nhật')">Bộ sưu tập</span>
-                <span class="stock-badge" th:classappend="${sanPham.conHang ? '' : ' out'}"
-                      th:text="${sanPham.conHang ? 'Tổng tồn kho: ' + sanPham.tongTonKho + ' sản phẩm' : 'Hết hàng'}">Tồn kho</span>
+                <span id="variantStock" class="stock-badge" th:classappend="${selectedBienThe != null and selectedBienThe.soLuongTonKhoAnToan > 0 ? '' : ' out'}"
+                      th:text="${selectedBienThe != null and selectedBienThe.soLuongTonKhoAnToan > 0 ? 'Còn: ' + selectedBienThe.soLuongTonKhoAnToan + ' sản phẩm' : 'Hết hàng'}">Tồn kho</span>
             </div>
 
             <form class="buy-form" th:if="${currentUser == null or currentUser.vaiTro != 'Admin'}" th:action="@{/gio-hang/them}" method="post">
                 <label>Chọn màu / biến thể</label>
-                <select name="maBienThe" required>
+                <select id="variantSelect" name="maBienThe" required>
                     <option th:each="bienThe : ${sanPham.bienTheSanPhams}"
                             th:if="${bienThe.trangThai == 'Hoạt Động'}"
                             th:disabled="${bienThe.soLuongTonKhoAnToan <= 0}"
                             th:value="${bienThe.maBienThe}"
+                            th:selected="${selectedBienThe != null and selectedBienThe.maBienThe == bienThe.maBienThe}"
+                            th:data-image="${bienThe.anhChinh}"
+                            th:data-price="${#numbers.formatDecimal(bienThe.giaBan, 0, 'COMMA', 0, 'POINT') + ' VND'}"
+                            th:data-stock="${bienThe.soLuongTonKhoAnToan}"
                             th:text="${bienThe.mauSac + ' - ' + #numbers.formatDecimal(bienThe.giaBan, 0, 'COMMA', 0, 'POINT') + ' VND - Còn: ' + bienThe.soLuongTonKhoAnToan}">
                     </option>
                 </select>
                 <label>Số lượng</label>
-                <input type="number" name="soLuong" min="1" value="1" th:disabled="${!sanPham.conHang}">
+                <input id="quantityInput" type="number" name="soLuong" min="1" value="1" th:max="${selectedBienThe != null ? selectedBienThe.soLuongTonKhoAnToan : null}" th:disabled="${!sanPham.conHang}">
                 <button class="full-button" type="submit" th:disabled="${!sanPham.conHang}">Thêm vào giỏ hàng</button>
                 <p class="muted" th:if="${currentUser == null}">Bạn cần đăng nhập trước khi thêm sản phẩm vào giỏ hàng.</p>
                 <p class="muted" th:if="${!sanPham.conHang}">Sản phẩm hiện đã hết hàng.</p>
@@ -139,5 +147,50 @@
         <p class="auth-switch">Đã có tài khoản? <a href="#dang-nhap">Đăng nhập</a></p>
     </div>
 </section>
+<script>
+    const variantSelect = document.getElementById("variantSelect");
+    const variantImage = document.getElementById("variantImage");
+    const variantPlaceholder = document.getElementById("variantPlaceholder");
+    const variantPrice = document.getElementById("variantPrice");
+    const variantStock = document.getElementById("variantStock");
+    const quantityInput = document.getElementById("quantityInput");
+
+    function syncVariantView() {
+        if (!variantSelect || !variantSelect.selectedOptions.length) {
+            return;
+        }
+
+        const option = variantSelect.selectedOptions[0];
+        const image = option.dataset.image || "";
+        const stock = Number(option.dataset.stock || 0);
+
+        if (image) {
+            variantImage.src = image;
+            variantImage.style.display = "";
+            variantPlaceholder.style.display = "none";
+        } else {
+            variantImage.removeAttribute("src");
+            variantImage.style.display = "none";
+            variantPlaceholder.style.display = "";
+        }
+
+        variantPrice.textContent = option.dataset.price || variantPrice.textContent;
+        variantStock.textContent = stock > 0 ? `Còn: ${stock} sản phẩm` : "Hết hàng";
+        variantStock.classList.toggle("out", stock <= 0);
+
+        if (quantityInput) {
+            quantityInput.max = stock > 0 ? String(stock) : "";
+            quantityInput.disabled = stock <= 0;
+            if (stock > 0 && Number(quantityInput.value || 1) > stock) {
+                quantityInput.value = stock;
+            }
+        }
+    }
+
+    if (variantSelect) {
+        variantSelect.addEventListener("change", syncVariantView);
+        syncVariantView();
+    }
+</script>
 </body>
 </html>

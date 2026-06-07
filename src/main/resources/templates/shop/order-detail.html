@@ -34,7 +34,7 @@
     <div th:if="${error}" class="alert error" th:text="${error}"></div>
 
     <h1>Đơn hàng #<span th:text="${donHang.maDonHang}">1</span></h1>
-    <form th:if="${donHang.trangThai == 'Chờ Xử Lý'}" th:action="@{/don-hang/{id}/huy(id=${donHang.maDonHang})}" method="post">
+    <form th:if="${donHang.trangThai == 'Chờ Xử Lý'}" th:action="@{/don-hang/{id}/huy(id=${donHang.maDonHang})}" method="post" onsubmit="return confirm('Bạn chắc chắn muốn hủy đơn hàng này?');">
         <button class="danger" type="submit">Hủy đơn hàng</button>
     </form>
 
@@ -53,13 +53,22 @@
                 </thead>
                 <tbody>
                 <tr th:each="item : ${donHang.chiTietDonHangs}">
-                    <td th:text="${item.bienThe.sanPham.tenSanPham}">Sản phẩm</td>
+                    <td>
+                        <div class="order-product-cell">
+                            <img class="order-thumb"
+                                 th:if="${!#strings.isEmpty(item.bienThe.anhChinh)}"
+                                 th:src="@{${item.bienThe.anhChinh}}"
+                                 th:alt="${item.bienThe.sanPham.tenSanPham}">
+                            <span class="order-thumb placeholder" th:if="${#strings.isEmpty(item.bienThe.anhChinh)}">BAG</span>
+                            <span th:text="${item.bienThe.sanPham.tenSanPham}">Sản phẩm</span>
+                        </div>
+                    </td>
                     <td th:text="${item.bienThe.mauSac}">Màu</td>
                     <td th:text="${item.soLuong}">1</td>
                     <td th:text="${#numbers.formatDecimal(item.giaLucMua, 0, 'COMMA', 0, 'POINT')}">0</td>
                     <td th:text="${#numbers.formatDecimal(item.thanhTien, 0, 'COMMA', 0, 'POINT')}">0</td>
                     <td>
-                        <form class="form-grid" th:if="${donHang.trangThai == 'Đã Giao'}" th:action="@{/doi-tra}" method="post">
+                        <form class="form-grid" th:if="${canRequestReturn}" th:action="@{/doi-tra}" method="post" onsubmit="return confirm('Gửi yêu cầu đổi/trả cho sản phẩm này?');">
                             <input type="hidden" name="maChiTietDonHang" th:value="${item.maChiTietDonHang}">
                             <select name="loaiYeuCau">
                                 <option value="Đổi">Đổi hàng</option>
@@ -69,6 +78,7 @@
                             <button type="submit">Gửi yêu cầu</button>
                         </form>
                         <span class="muted" th:if="${donHang.trangThai != 'Đã Giao'}">Chỉ áp dụng khi đã giao</span>
+                        <span class="muted" th:if="${donHang.trangThai == 'Đã Giao' and !canRequestReturn}">Đã quá hạn đổi/trả</span>
                     </td>
                 </tr>
                 </tbody>

@@ -46,8 +46,8 @@
         <input name="mauSac">
         <label>Kích thước (dài/rộng/cao cm)</label>
         <div class="inline-form">
-            <input type="number" step="0.1" name="chieuDaiCm" placeholder="Dai">
-            <input type="number" step="0.1" name="chieuRongCm" placeholder="Rong">
+            <input type="number" step="0.1" name="chieuDaiCm" placeholder="Dài">
+            <input type="number" step="0.1" name="chieuRongCm" placeholder="Rộng">
             <input type="number" step="0.1" name="chieuCaoCm" placeholder="Cao">
         </div>
         <label>Cân nặng gram</label>
@@ -62,7 +62,6 @@
         <select name="trangThai">
             <option value="Hoạt Động">Hoạt Động</option>
             <option value="Ngừng Kinh Doanh">Ngừng Kinh Doanh</option>
-            <option value="Đã Xóa">Đã Xóa</option>
         </select>
         <button type="submit">Lưu biến thể</button>
     </form>
@@ -94,8 +93,8 @@
                             <button class="danger" type="submit">Xóa</button>
                         </form>
                     </div>
-                    <form class="form-grid" th:action="@{/admin/bien-the/{id}/hinh-anh(id=${bienThe.maBienThe})}" method="post">
-                        <input name="url" placeholder="/img/tui.jpg" required>
+                    <form class="form-grid" th:action="@{/admin/bien-the/{id}/hinh-anh(id=${bienThe.maBienThe})}" method="post" enctype="multipart/form-data">
+                        <input type="file" name="imageFile" accept="image/*" required>
                         <label class="check-row"><input type="checkbox" name="laAnhChinh" value="true"> Ảnh chính</label>
                         <button type="submit">Thêm ảnh</button>
                     </form>
@@ -116,12 +115,11 @@
                         <select name="trangThai">
                             <option value="Hoạt Động" th:selected="${bienThe.trangThai == 'Hoạt Động'}">Hoạt Động</option>
                             <option value="Ngừng Kinh Doanh" th:selected="${bienThe.trangThai == 'Ngừng Kinh Doanh'}">Ngừng Kinh Doanh</option>
-                            <option value="Đã Xóa" th:selected="${bienThe.trangThai == 'Đã Xóa'}">Đã Xóa</option>
                         </select>
                         <button type="submit">Lưu</button>
                     </form>
-                    <form th:action="@{/admin/bien-the/{id}/xoa(id=${bienThe.maBienThe})}" method="post">
-                        <button class="danger" type="submit">Xóa mềm</button>
+                    <form th:action="@{/admin/bien-the/{id}/xoa(id=${bienThe.maBienThe})}" method="post" onsubmit="return confirm('Bạn có chắc xoá biên thể này?');">
+                        <button class="danger" type="submit">Xóa</button>
                     </form>
                 </td>
             </tr>

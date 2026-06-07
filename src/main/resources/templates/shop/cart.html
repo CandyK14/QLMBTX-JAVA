@@ -39,6 +39,7 @@
         <table>
             <thead>
             <tr>
+                <th style="width: 50px; text-align: center;">Chọn</th>
                 <th>Sản phẩm</th>
                 <th>Biến thể</th>
                 <th>Giá</th>
@@ -50,7 +51,19 @@
             </thead>
             <tbody>
             <tr th:each="item : ${gioHangs}">
-                <td th:text="${item.bienThe.sanPham.tenSanPham}">Sản phẩm</td>
+                <td style="text-align: center;">
+                    <input type="checkbox" name="selectedCartItemIds" th:value="${item.maMucGioHang}" form="checkoutForm" style="width: 18px; height: 18px; cursor: pointer;">
+                </td>
+                <td>
+                    <div class="order-product-cell">
+                        <img class="order-thumb"
+                             th:if="${!#strings.isEmpty(item.bienThe.anhChinh)}"
+                             th:src="@{${item.bienThe.anhChinh}}"
+                             th:alt="${item.bienThe.sanPham.tenSanPham}">
+                        <span class="order-thumb placeholder" th:if="${#strings.isEmpty(item.bienThe.anhChinh)}">BAG</span>
+                        <span th:text="${item.bienThe.sanPham.tenSanPham}">Sản phẩm</span>
+                    </div>
+                </td>
                 <td th:text="${item.bienThe.mauSac}">Màu</td>
                 <td th:text="${#numbers.formatDecimal(item.bienThe.giaBan, 0, 'COMMA', 0, 'POINT')}">0</td>
                 <td>
@@ -79,7 +92,7 @@
     <section class="checkout-grid" th:if="${!#lists.isEmpty(gioHangs)}">
         <div class="panel">
             <h2>Đặt hàng</h2>
-            <form th:action="@{/dat-hang}" method="post">
+            <form id="checkoutForm" th:action="@{/dat-hang}" method="post">
                 <label>Địa chỉ giao hàng</label>
                 <select name="maDiaChi" th:if="${!#lists.isEmpty(diaChis)}" required>
                     <option th:each="diaChi : ${diaChis}"
@@ -89,14 +102,18 @@
                 </select>
                 <p class="empty" th:if="${#lists.isEmpty(diaChis)}">Bạn chưa có địa chỉ giao hàng. Bấm đặt hàng để nhập địa chỉ.</p>
                 <label>Mã khuyến mãi</label>
-                <input name="maCode" placeholder="VD: CHAOBANMOI">
+                <input name="maCode" placeholder="VD: CHAOBANMOI" style="text-transform: uppercase;" oninput="this.value = this.value.toUpperCase()">
                 <label>Ghi chú</label>
                 <textarea name="ghiChu" rows="3" placeholder="Ghi chú cho đơn hàng"></textarea>
-                <button type="submit" th:text="${#lists.isEmpty(diaChis) ? 'Nhập địa chỉ giao hàng' : 'Đặt hàng COD'}">Đặt hàng COD</button>
+
+                <div class="inline-form" style="margin-top: 0.5rem; flex-wrap: wrap;">
+                    <button type="submit" name="checkoutType" value="selected" class="button outline">Thanh toán mục đã chọn</button>
+                    <button type="submit" name="checkoutType" value="all" th:text="${#lists.isEmpty(diaChis) ? 'Nhập địa chỉ giao hàng' : 'Thanh toán tất cả'}"></button>
+                </div>
             </form>
         </div>
         <aside class="summary">
-            <span>Tổng tiền hàng</span>
+            <span>Tổng tiền giỏ hàng</span>
             <strong th:text="${#numbers.formatDecimal(tongTien, 0, 'COMMA', 0, 'POINT')} + ' VND'">0 VND</strong>
             <small>Phí vận chuyển mặc định: 30,000 VND</small>
         </aside>

@@ -31,12 +31,14 @@ public class AuthController {
         currentUserService.rememberReturnTo(session, returnTo);
         NguoiDung nguoiDung = nguoiDungRepository.findByEmailIgnoreCase(email.trim()).orElse(null);
         if (nguoiDung == null || !nguoiDung.getMatKhauHash().equals(matKhau)) {
-            redirectAttributes.addFlashAttribute("error", "Email hoặc mật khẩu không đúng.");
+            // Đổi thành loginError
+            redirectAttributes.addFlashAttribute("loginError", "Email hoặc mật khẩu không đúng.");
             return "redirect:/#dang-nhap";
         }
 
         if (!"Hoạt Động".equalsIgnoreCase(nguoiDung.getTrangThai())) {
-            redirectAttributes.addFlashAttribute("error", "Tài khoản đang bị tạm khóa.");
+            // Đổi thành loginError
+            redirectAttributes.addFlashAttribute("loginError", "Tài khoản đang bị tạm khóa.");
             return "redirect:/#dang-nhap";
         }
 
@@ -63,19 +65,30 @@ public class AuthController {
         currentUserService.rememberReturnTo(session, returnTo);
         String normalizedEmail = email.trim().toLowerCase();
         if (normalizedEmail.isBlank() || hoTen.trim().isBlank() || matKhau.isBlank()) {
-            redirectAttributes.addFlashAttribute("error", "Vui lòng nhập đủ họ tên, email và mật khẩu.");
+
+            redirectAttributes.addFlashAttribute("registerError", "Vui lòng nhập đủ họ tên, email và mật khẩu.");
             return "redirect:/#dang-ky";
         }
 
         if (nguoiDungRepository.existsByEmailIgnoreCase(normalizedEmail)) {
-            redirectAttributes.addFlashAttribute("error", "Email đã được sử dụng.");
+
+            redirectAttributes.addFlashAttribute("registerError", "Email đã được sử dụng.");
             return "redirect:/#dang-ky";
         }
 
         String normalizedPhone = soDienThoai == null || soDienThoai.isBlank() ? null : soDienThoai.trim();
-        if (normalizedPhone != null && nguoiDungRepository.existsBySoDienThoai(normalizedPhone)) {
-            redirectAttributes.addFlashAttribute("error", "Số điện thoại đã được sử dụng.");
-            return "redirect:/#dang-ky";
+        if (normalizedPhone != null) {
+            if (!normalizedPhone.matches("^\\d{10}$")) {
+
+                redirectAttributes.addFlashAttribute("registerError", "Số điện thoại không hợp lệ. Vui lòng nhập đúng 10 số.");
+                return "redirect:/#dang-ky";
+            }
+
+            if (nguoiDungRepository.existsBySoDienThoai(normalizedPhone)) {
+                // Đổi thành registerError
+                redirectAttributes.addFlashAttribute("registerError", "Số điện thoại đã được sử dụng.");
+                return "redirect:/#dang-ky";
+            }
         }
 
         NguoiDung nguoiDung = new NguoiDung();

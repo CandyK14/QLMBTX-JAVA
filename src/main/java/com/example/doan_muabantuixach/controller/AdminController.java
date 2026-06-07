@@ -20,6 +20,7 @@ import com.example.doan_muabantuixach.repository.NguoiDungRepository;
 import com.example.doan_muabantuixach.repository.PhieuDoiTraRepository;
 import com.example.doan_muabantuixach.repository.SanPhamRepository;
 import com.example.doan_muabantuixach.repository.ThuongHieuRepository;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.stereotype.Controller;
 import org.springframework.transaction.annotation.Transactional;
@@ -29,15 +30,27 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.math.BigDecimal;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
 import java.time.LocalDate;
+import java.util.Locale;
 import java.util.List;
+import java.util.Set;
+import java.util.UUID;
 
 @Controller
 @RequestMapping("/admin")
 public class AdminController {
+    private static final Path IMAGE_UPLOAD_DIR = Paths.get("src/main/resources/static/img");
+    private static final Path RUNTIME_IMAGE_DIR = Paths.get("target/classes/static/img");
+    private static final Set<String> ALLOWED_IMAGE_EXTENSIONS = Set.of("jpg", "jpeg", "png", "webp", "gif");
+
     private final SanPhamRepository sanPhamRepository;
     private final BienTheSanPhamRepository bienTheSanPhamRepository;
     private final DanhMucRepository danhMucRepository;
@@ -153,11 +166,19 @@ public class AdminController {
     @PostMapping("/san-pham/{id}/xoa")
     @Transactional
     public String deleteProduct(@PathVariable Integer id, RedirectAttributes redirectAttributes) {
-        sanPhamRepository.findById(id).ifPresent(sanPham -> {
-            sanPham.setTrangThai("Đã Xóa");
-            sanPhamRepository.save(sanPham);
-        });
-        redirectAttributes.addFlashAttribute("success", "Đã chuyển sản phẩm sang trạng thái Đã xóa.");
+        SanPham sanPham = sanPhamRepository.findById(id).orElse(null);
+        if (sanPham == null) {
+            redirectAttributes.addFlashAttribute("error", "Không tìm thấy sản phẩm.");
+            return "redirect:/admin/san-pham";
+        }
+
+        try {
+            sanPhamRepository.delete(sanPham);
+            sanPhamRepository.flush();
+            redirectAttributes.addFlashAttribute("success", "Đã xóa sản phẩm.");
+        } catch (DataIntegrityViolationException ex) {
+            redirectAttributes.addFlashAttribute("error", "Không thể xóa sản phẩm còn biến thể hoặc dữ liệu liên quan. Hãy xóa biến thể trước hoặc chuyển trạng thái Ngừng Kinh Doanh nếu cần ẩn.");
+        }
         return "redirect:/admin/san-pham";
     }
 
@@ -217,11 +238,19 @@ public class AdminController {
     @PostMapping("/bien-the/{id}/xoa")
     @Transactional
     public String deleteVariant(@PathVariable Integer id, RedirectAttributes redirectAttributes) {
-        bienTheSanPhamRepository.findById(id).ifPresent(bienThe -> {
-            bienThe.setTrangThai("Đã Xóa");
-            bienTheSanPhamRepository.save(bienThe);
-        });
-        redirectAttributes.addFlashAttribute("success", "Đã xóa mềm biến thể.");
+        BienTheSanPham bienThe = bienTheSanPhamRepository.findById(id).orElse(null);
+        if (bienThe == null) {
+            redirectAttributes.addFlashAttribute("error", "Không tìm thấy biến thể.");
+            return "redirect:/admin/bien-the";
+        }
+
+        try {
+            bienTheSanPhamRepository.delete(bienThe);
+            bienTheSanPhamRepository.flush();
+            redirectAttributes.addFlashAttribute("success", "Đã xóa biến thể.");
+        } catch (DataIntegrityViolationException ex) {
+            redirectAttributes.addFlashAttribute("error", "Không thể xóa biến thể đã phát sinh giỏ hàng hoặc đơn hàng. Hãy chuyển trạng thái Ngừng Kinh Doanh nếu cần ẩn.");
+        }
         return "redirect:/admin/bien-the";
     }
 
@@ -229,7 +258,7 @@ public class AdminController {
     @Transactional
     public String addVariantImage(
             @PathVariable Integer id,
-            @RequestParam String url,
+            @RequestParam MultipartFile imageFile,
             @RequestParam(defaultValue = "false") boolean laAnhChinh,
             RedirectAttributes redirectAttributes
     ) {
@@ -237,6 +266,17 @@ public class AdminController {
         if (bienThe == null) {
             redirectAttributes.addFlashAttribute("error", "Không tìm thấy biến thể.");
             return "redirect:/admin/bien-the";
+        }
+
+        String imageUrl;
+        try {
+            imageUrl = saveUploadedImage(imageFile);
+        } catch (IllegalArgumentException ex) {
+            redirectAttributes.addFlashAttribute("error", ex.getMessage());
+            return "redirect:/admin/bien-the?maSanPham=" + bienThe.getSanPham().getMaSanPham();
+        } catch (IOException ex) {
+            redirectAttributes.addFlashAttribute("error", "Không thể lưu ảnh. Vui lòng thử lại.");
+            return "redirect:/admin/bien-the?maSanPham=" + bienThe.getSanPham().getMaSanPham();
         }
 
         if (laAnhChinh) {
@@ -248,7 +288,7 @@ public class AdminController {
 
         HinhAnhSanPham hinhAnh = new HinhAnhSanPham();
         hinhAnh.setBienThe(bienThe);
-        hinhAnh.setUrl(url.trim());
+        hinhAnh.setUrl(imageUrl);
         hinhAnh.setLaAnhChinh(laAnhChinh);
         hinhAnhSanPhamRepository.save(hinhAnh);
         redirectAttributes.addFlashAttribute("success", "Đã thêm hình ảnh.");
@@ -265,6 +305,51 @@ public class AdminController {
         }
         redirectAttributes.addFlashAttribute("success", "Đã xóa hình ảnh.");
         return maSanPham == null ? "redirect:/admin/bien-the" : "redirect:/admin/bien-the?maSanPham=" + maSanPham;
+    }
+
+    private String saveUploadedImage(MultipartFile imageFile) throws IOException {
+        if (imageFile == null || imageFile.isEmpty()) {
+            throw new IllegalArgumentException("Vui lòng chọn ảnh cần tải lên.");
+        }
+
+        String originalFilename = imageFile.getOriginalFilename();
+        String extension = getFileExtension(originalFilename);
+        if (!ALLOWED_IMAGE_EXTENSIONS.contains(extension)) {
+            throw new IllegalArgumentException("Chỉ hỗ trợ ảnh JPG, PNG, WEBP hoặc GIF.");
+        }
+
+        String contentType = imageFile.getContentType();
+        if (contentType == null || !contentType.toLowerCase(Locale.ROOT).startsWith("image/")) {
+            throw new IllegalArgumentException("File tải lên không phải là ảnh hợp lệ.");
+        }
+
+        Path uploadDir = IMAGE_UPLOAD_DIR.toAbsolutePath().normalize();
+        Files.createDirectories(uploadDir);
+        String fileName = "variant-" + UUID.randomUUID() + "." + extension;
+        Path destination = uploadDir.resolve(fileName).normalize();
+        if (!destination.startsWith(uploadDir)) {
+            throw new IllegalArgumentException("Tên file ảnh không hợp lệ.");
+        }
+
+        imageFile.transferTo(destination);
+        copyToRuntimeStaticDirectory(destination, fileName);
+        return "/img/" + fileName;
+    }
+
+    private String getFileExtension(String originalFilename) {
+        if (originalFilename == null || originalFilename.isBlank() || !originalFilename.contains(".")) {
+            return "";
+        }
+        return originalFilename.substring(originalFilename.lastIndexOf('.') + 1).toLowerCase(Locale.ROOT);
+    }
+
+    private void copyToRuntimeStaticDirectory(Path source, String fileName) throws IOException {
+        if (!Files.exists(RUNTIME_IMAGE_DIR)) {
+            return;
+        }
+
+        Files.createDirectories(RUNTIME_IMAGE_DIR);
+        Files.copy(source, RUNTIME_IMAGE_DIR.resolve(fileName));
     }
 
     @GetMapping("/danh-muc")
@@ -333,16 +418,54 @@ public class AdminController {
             @RequestParam(defaultValue = "Số Tiền") String loaiGiamGia,
             @RequestParam BigDecimal giaTriGiam,
             @RequestParam(defaultValue = "0") BigDecimal donToiThieu,
-            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate ngayHetHan,
+            @RequestParam String ngayHetHan,
             @RequestParam(defaultValue = "100") Integer gioiHanSuDung,
             @RequestParam(defaultValue = "Hoạt Động") String trangThai,
+            Model model,
             RedirectAttributes redirectAttributes
     ) {
+        LocalDate parsedNgayHetHan = null;
+        boolean isInvalidDateFormat = false;
+        try {
+            parsedNgayHetHan = LocalDate.parse(ngayHetHan);
+        } catch (Exception e) {
+            isInvalidDateFormat = true;
+        }
+
         String normalizedCode = maCode.trim().toUpperCase();
         MaKhuyenMai existing = maKhuyenMaiRepository.findByMaCodeIgnoreCase(normalizedCode).orElse(null);
-        if (existing != null && (maKmid == null || !existing.getMaKmid().equals(maKmid))) {
-            redirectAttributes.addFlashAttribute("error", "Mã khuyến mãi đã tồn tại.");
-            return "redirect:/admin/khuyen-mai";
+
+        // 2. Kiểm tra các điều kiện lỗi
+        boolean isDuplicate = existing != null && (maKmid == null || !existing.getMaKmid().equals(maKmid));
+        boolean isPastDate = !isInvalidDateFormat && parsedNgayHetHan != null && parsedNgayHetHan.isBefore(LocalDate.now());
+
+        // KIỂM TRA MỚI: Trị giá phần trăm không được > 100
+        boolean isInvalidPercentage = "Phần Trăm".equalsIgnoreCase(loaiGiamGia) && giaTriGiam != null && giaTriGiam.compareTo(BigDecimal.valueOf(100)) > 0;
+
+        // Cập nhật câu lệnh if để chặn thêm lỗi phần trăm
+        if (isInvalidDateFormat || isDuplicate || isPastDate || isInvalidPercentage) {
+            if (isInvalidDateFormat) {
+                model.addAttribute("error", "Định dạng ngày không hợp lệ. Vui lòng nhập năm chính xác.");
+            } else if (isPastDate) {
+                model.addAttribute("error", "Ngày hết hạn không được là ngày trong quá khứ.");
+            } else if (isInvalidPercentage) {
+                model.addAttribute("error", "Giảm giá theo phần trăm không được vượt quá 100%.");
+            } else {
+                model.addAttribute("error", "Mã khuyến mãi đã tồn tại.");
+            }
+
+            model.addAttribute("khuyenMais", maKhuyenMaiRepository.findAllByOrderByMaKmidDesc());
+
+            model.addAttribute("maKmid", maKmid);
+            model.addAttribute("maCode", maCode);
+            model.addAttribute("loaiGiamGia", loaiGiamGia);
+            model.addAttribute("giaTriGiam", giaTriGiam);
+            model.addAttribute("donToiThieu", donToiThieu);
+            model.addAttribute("ngayHetHan", ngayHetHan); // Vẫn trả về chuỗi cũ để user thấy mình đã nhập sai gì
+            model.addAttribute("gioiHanSuDung", gioiHanSuDung);
+            model.addAttribute("trangThai", trangThai);
+
+            return "admin/coupons";
         }
 
         MaKhuyenMai khuyenMai = maKmid == null ? new MaKhuyenMai() : maKhuyenMaiRepository.findById(maKmid).orElse(new MaKhuyenMai());
@@ -350,10 +473,11 @@ public class AdminController {
         khuyenMai.setLoaiGiamGia(loaiGiamGia);
         khuyenMai.setGiaTriGiam(giaTriGiam);
         khuyenMai.setDonToiThieu(donToiThieu);
-        khuyenMai.setNgayHetHan(ngayHetHan);
+        khuyenMai.setNgayHetHan(parsedNgayHetHan); // <<< Dùng biến ngày tháng đã được parse thành công
         khuyenMai.setGioiHanSuDung(Math.max(0, gioiHanSuDung));
         khuyenMai.setTrangThai(trangThai);
         maKhuyenMaiRepository.save(khuyenMai);
+
         redirectAttributes.addFlashAttribute("success", "Đã lưu mã khuyến mãi.");
         return "redirect:/admin/khuyen-mai";
     }
@@ -430,10 +554,18 @@ public class AdminController {
         }
 
         String trangThaiCu = donHang.getTrangThai();
+        if (!isValidOrderStatusTransition(trangThaiCu, trangThai)) {
+            redirectAttributes.addFlashAttribute("error", "Không thể chuyển trạng thái đơn hàng từ " + trangThaiCu + " sang " + trangThai + ".");
+            return "redirect:/admin/don-hang";
+        }
+
         if (!"Đã Hủy".equalsIgnoreCase(trangThaiCu) && "Đã Hủy".equalsIgnoreCase(trangThai)) {
             restoreStock(donHang);
         }
         donHang.setTrangThai(trangThai);
+        if ("Đã Giao".equalsIgnoreCase(trangThai)) {
+            donHang.setTrangThaiThanhToan("Đã Thanh Toán");
+        }
         donHangRepository.save(donHang);
 
         LichSuDonHang lichSu = new LichSuDonHang();
@@ -445,6 +577,26 @@ public class AdminController {
 
         redirectAttributes.addFlashAttribute("success", "Đã cập nhật trạng thái đơn hàng.");
         return "redirect:/admin/don-hang";
+    }
+
+    private boolean isValidOrderStatusTransition(String currentStatus, String nextStatus) {
+        if (currentStatus == null || nextStatus == null || currentStatus.equalsIgnoreCase(nextStatus)) {
+            return true;
+        }
+
+        if ("Đã Hủy".equalsIgnoreCase(currentStatus) || "Đã Giao".equalsIgnoreCase(currentStatus)) {
+            return false;
+        }
+
+        if ("Chờ Xử Lý".equalsIgnoreCase(currentStatus)) {
+            return "Đang Giao".equalsIgnoreCase(nextStatus) || "Đã Hủy".equalsIgnoreCase(nextStatus);
+        }
+
+        if ("Đang Giao".equalsIgnoreCase(currentStatus)) {
+            return "Đã Giao".equalsIgnoreCase(nextStatus) || "Đã Hủy".equalsIgnoreCase(nextStatus);
+        }
+
+        return false;
     }
 
     private void addProductFormData(Model model) {

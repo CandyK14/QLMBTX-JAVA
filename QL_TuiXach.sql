@@ -75,7 +75,7 @@ CREATE TABLE HinhAnhSanPham (
     FOREIGN KEY (MaBienThe) REFERENCES BienTheSanPham(MaBienThe)
 );
 
--- 7. DiaChi (Thêm TrangThai, bỏ ON DELETE CASCADE để giữ lại địa chỉ cho đơn hàng cũ)
+-- 7. DiaChi 
 CREATE TABLE DiaChi (
     MaDiaChi INT AUTO_INCREMENT PRIMARY KEY,
     MaNguoiDung INT NOT NULL,
@@ -90,7 +90,7 @@ CREATE TABLE DiaChi (
     FOREIGN KEY (MaNguoiDung) REFERENCES NguoiDung(MaNguoiDung)
 );
 
--- 8. MaKhuyenMai (Thêm TrangThai)
+-- 8. MaKhuyenMai
 CREATE TABLE MaKhuyenMai (
     MaKMID INT AUTO_INCREMENT PRIMARY KEY,
     MaCode VARCHAR(50) NOT NULL UNIQUE,
@@ -123,7 +123,7 @@ CREATE TABLE DonHang (
     FOREIGN KEY (MaKMID) REFERENCES MaKhuyenMai(MaKMID)
 );
 
--- 10. LichSuDonHang (Bảng mới: Theo dõi tiến trình vận chuyển/xử lý)
+-- 10. LichSuDonHang
 CREATE TABLE LichSuDonHang (
     MaLichSu INT AUTO_INCREMENT PRIMARY KEY,
     MaDonHang INT NOT NULL,
@@ -145,7 +145,7 @@ CREATE TABLE ChiTietDonHang (
     FOREIGN KEY (MaBienThe) REFERENCES BienTheSanPham(MaBienThe)
 );
 
--- 12. GioHang (Giữ ON DELETE CASCADE vì giỏ hàng là dữ liệu tạm, xóa user/biến thể thì xóa giỏ hàng)
+-- 12. GioHang
 CREATE TABLE GioHang (
     MaMucGioHang INT AUTO_INCREMENT PRIMARY KEY,
     MaNguoiDung INT NOT NULL,
@@ -183,7 +183,6 @@ CREATE TABLE PhieuDoiTra (
     FOREIGN KEY (MaNguoiDung) REFERENCES NguoiDung(MaNguoiDung)
 );
 
---- DỮ LIỆU MẪU ĐÃ CẬP NHẬT ---
 
 -- 1. Thêm NguoiDung
 INSERT INTO NguoiDung (HoTen, Email, MatKhauHash, SoDienThoai, VaiTro) VALUES

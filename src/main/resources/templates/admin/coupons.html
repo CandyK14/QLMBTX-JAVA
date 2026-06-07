@@ -24,30 +24,36 @@
     <h1>Mã khuyến mãi</h1>
     <div th:if="${success}" class="alert success" th:text="${success}"></div>
     <div th:if="${error}" class="alert error" th:text="${error}"></div>
+
     <form class="panel form-grid" th:action="@{/admin/khuyen-mai/luu}" method="post">
         <label>Mã code</label>
-        <input name="maCode" placeholder="CHAOBANMOI" required>
+        <input name="maCode" th:value="${maCode}" placeholder="CHAOBANMOI" required>
+
         <label>Loại giảm giá</label>
         <select name="loaiGiamGia">
-            <option value="Số Tiền">Số Tiền</option>
-            <option value="Phần Trăm">Phần Trăm</option>
+            <option value="Số Tiền" th:selected="${loaiGiamGia == 'Số Tiền' || loaiGiamGia == null}">Số Tiền (VNĐ)</option>
+            <option value="Phần Trăm" th:selected="${loaiGiamGia == 'Phần Trăm'}">Phần Trăm (%)</option>
         </select>
+
         <label>Giá trị / Đơn tối thiểu / Giới hạn</label>
         <div class="inline-form">
-            <input type="number" name="giaTriGiam" min="0" step="1000" required>
-            <input type="number" name="donToiThieu" min="0" step="1000" value="0">
-            <input type="number" name="gioiHanSuDung" min="0" value="100">
+            <input type="number" name="giaTriGiam" th:value="${giaTriGiam}" min="0" required placeholder="Nhập số tiền hoặc %">
+            <input type="number" name="donToiThieu" th:value="${donToiThieu != null ? donToiThieu : 0}" min="0" placeholder="Đơn tối thiểu">
+            <input type="number" name="gioiHanSuDung" th:value="${gioiHanSuDung != null ? gioiHanSuDung : 100}" min="0" placeholder="Giới hạn">
         </div>
+
         <label>Ngày hết hạn</label>
-        <input type="date" name="ngayHetHan" required>
+        <input type="date" name="ngayHetHan" th:value="${ngayHetHan}" required>
+
         <label>Trạng thái</label>
         <select name="trangThai">
-            <option value="Hoạt Động">Hoạt Động</option>
-            <option value="Tạm Dừng">Tạm Dừng</option>
-            <option value="Đã Xóa">Đã Xóa</option>
+            <option value="Hoạt Động" th:selected="${trangThai == 'Hoạt Động' || trangThai == null}">Hoạt Động</option>
+            <option value="Tạm Dừng" th:selected="${trangThai == 'Tạm Dừng'}">Tạm Dừng</option>
+            <option value="Đã Xóa" th:selected="${trangThai == 'Đã Xóa'}">Đã Xóa</option>
         </select>
         <button type="submit">Thêm mã</button>
     </form>
+
     <section class="table-card">
         <table>
             <thead><tr><th>Code</th><th>Loại</th><th>Giá trị</th><th>Tối thiểu</th><th>Đã dùng/Giới hạn</th><th>Hết hạn</th><th>Trạng thái</th><th>Cập nhật</th></tr></thead>
@@ -65,12 +71,12 @@
                         <input type="hidden" name="maKmid" th:value="${km.maKmid}">
                         <input name="maCode" th:value="${km.maCode}" required>
                         <select name="loaiGiamGia">
-                            <option value="Số Tiền" th:selected="${km.loaiGiamGia == 'Số Tiền'}">Số Tiền</option>
-                            <option value="Phần Trăm" th:selected="${km.loaiGiamGia == 'Phần Trăm'}">Phần Trăm</option>
+                            <option value="Số Tiền" th:selected="${km.loaiGiamGia == 'Số Tiền'}">Số Tiền (VNĐ)</option>
+                            <option value="Phần Trăm" th:selected="${km.loaiGiamGia == 'Phần Trăm'}">Phần Trăm (%)</option>
                         </select>
-                        <input type="number" name="giaTriGiam" th:value="${km.giaTriGiam}" required>
-                        <input type="number" name="donToiThieu" th:value="${km.donToiThieu}">
-                        <input type="number" name="gioiHanSuDung" th:value="${km.gioiHanSuDung}">
+                        <input type="number" name="giaTriGiam" th:value="${km.giaTriGiam}" min="0" required placeholder="Nhập số tiền hoặc %">
+                        <input type="number" name="donToiThieu" th:value="${km.donToiThieu}" min="0" placeholder="Đơn tối thiểu">
+                        <input type="number" name="gioiHanSuDung" th:value="${km.gioiHanSuDung}" min="0" placeholder="Giới hạn">
                         <input type="date" name="ngayHetHan" th:value="${km.ngayHetHan}" required>
                         <select name="trangThai">
                             <option value="Hoạt Động" th:selected="${km.trangThai == 'Hoạt Động'}">Hoạt Động</option>

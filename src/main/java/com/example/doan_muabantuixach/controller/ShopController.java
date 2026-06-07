@@ -38,6 +38,7 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
@@ -45,6 +46,7 @@ import java.util.Objects;
 @Controller
 public class ShopController {
     private static final BigDecimal DEFAULT_SHIPPING_FEE = BigDecimal.valueOf(30000);
+    private static final int RETURN_REQUEST_DAYS = 7;
 
     private final SanPhamRepository sanPhamRepository;
     private final BienTheSanPhamRepository bienTheSanPhamRepository;
@@ -146,6 +148,7 @@ public class ShopController {
     @GetMapping("/san-pham/{id}")
     public String detail(
             @PathVariable Integer id,
+            @RequestParam(required = false) Integer maBienThe,
             Model model,
             RedirectAttributes redirectAttributes
     ) {
@@ -155,8 +158,13 @@ public class ShopController {
             return "redirect:/";
         }
 
+        BienTheSanPham selectedBienThe = sanPham.getBienTheSanPhams().stream()
+                .filter(bienThe -> Objects.equals(bienThe.getMaBienThe(), maBienThe))
+                .findFirst()
+                .orElse(sanPham.getBienTheChinh());
         List<DanhGia> danhGias = danhGiaRepository.findBySanPham_MaSanPhamOrderByMaDanhGiaDesc(id);
         model.addAttribute("sanPham", sanPham);
+        model.addAttribute("selectedBienThe", selectedBienThe);
         model.addAttribute("danhGias", danhGias);
         return "shop/detail";
     }
@@ -272,6 +280,8 @@ public class ShopController {
             @RequestParam(required = false) Integer maDiaChi,
             @RequestParam(defaultValue = "") String maCode,
             @RequestParam(defaultValue = "") String ghiChu,
+            @RequestParam(required = false) List<Integer> selectedCartItemIds, // Nhận danh sách checkbox
+            @RequestParam(defaultValue = "all") String checkoutType, // Phân biệt nút bấm
             HttpSession session,
             RedirectAttributes redirectAttributes
     ) {
@@ -287,12 +297,31 @@ public class ShopController {
         }
 
         Integer currentUserId = currentUser.getMaNguoiDung();
-        List<GioHang> gioHangs = gioHangRepository.findByNguoiDung_MaNguoiDungOrderByNgayThemDesc(currentUserId);
-        if (gioHangs.isEmpty()) {
+        List<GioHang> allGioHangs = gioHangRepository.findByNguoiDung_MaNguoiDungOrderByNgayThemDesc(currentUserId);
+        if (allGioHangs.isEmpty()) {
             redirectAttributes.addFlashAttribute("error", "Giỏ hàng đang trống.");
             return "redirect:/gio-hang";
         }
-        if (!isCartStockValid(gioHangs, redirectAttributes)) {
+
+        // Lọc ra các sản phẩm sẽ được đưa vào đơn hàng
+        List<GioHang> gioHangsToCheckout;
+        if ("selected".equals(checkoutType)) {
+            if (selectedCartItemIds == null || selectedCartItemIds.isEmpty()) {
+                redirectAttributes.addFlashAttribute("error", "Vui lòng chọn ít nhất một sản phẩm để thanh toán.");
+                return "redirect:/gio-hang";
+            }
+            gioHangsToCheckout = allGioHangs.stream()
+                    .filter(item -> selectedCartItemIds.contains(item.getMaMucGioHang()))
+                    .toList();
+            if (gioHangsToCheckout.isEmpty()) {
+                redirectAttributes.addFlashAttribute("error", "Sản phẩm đã chọn không hợp lệ.");
+                return "redirect:/gio-hang";
+            }
+        } else {
+            gioHangsToCheckout = allGioHangs; // Thanh toán tất cả
+        }
+
+        if (!isCartStockValid(gioHangsToCheckout, redirectAttributes)) {
             return "redirect:/gio-hang";
         }
 
@@ -315,7 +344,8 @@ public class ShopController {
             return "redirect:/gio-hang";
         }
 
-        BigDecimal tongTienHang = calculateCartTotal(gioHangs);
+        // Tính tiền dựa trên danh sách các mục đã lọc
+        BigDecimal tongTienHang = calculateCartTotal(gioHangsToCheckout);
         MaKhuyenMai khuyenMai = findValidCoupon(maCode, tongTienHang);
         BigDecimal giamGia = calculateDiscount(khuyenMai, tongTienHang);
         BigDecimal tongThanhToan = tongTienHang.add(DEFAULT_SHIPPING_FEE).subtract(giamGia);
@@ -331,7 +361,7 @@ public class ShopController {
         donHang.setGhiChu(ghiChu);
         donHang = donHangRepository.save(donHang);
 
-        for (GioHang gioHang : gioHangs) {
+        for (GioHang gioHang : gioHangsToCheckout) {
             BienTheSanPham bienThe = gioHang.getBienThe();
             ChiTietDonHang chiTiet = new ChiTietDonHang();
             chiTiet.setDonHang(donHang);
@@ -352,10 +382,13 @@ public class ShopController {
         LichSuDonHang lichSu = new LichSuDonHang();
         lichSu.setDonHang(donHang);
         lichSu.setTrangThaiMoi("Chờ Xử Lý");
-        lichSu.setGhiChu("Đơn hàng mới được tạo từ website demo.");
+        lichSu.setGhiChu("Đơn hàng mới được tạo bởi " + currentUser.getHoTen());
+
         lichSuDonHangRepository.save(lichSu);
 
-        gioHangRepository.deleteByNguoiDung_MaNguoiDung(currentUserId);
+        // Chỉ xóa những mục giỏ hàng đã tiến hành thanh toán
+        gioHangRepository.deleteAll(gioHangsToCheckout);
+
         redirectAttributes.addFlashAttribute("success", "Đặt hàng thành công.");
         return "redirect:/don-hang/" + donHang.getMaDonHang();
     }
@@ -387,6 +420,7 @@ public class ShopController {
         model.addAttribute("donHang", donHang);
         model.addAttribute("lichSus", lichSuDonHangRepository.findByDonHang_MaDonHangOrderByMaLichSuDesc(id));
         model.addAttribute("phieuDoiTras", phieuDoiTraRepository.findByNguoiDung_MaNguoiDungAndChiTietDonHang_DonHang_MaDonHangOrderByMaPhieuDoiTraDesc(currentUserId, id));
+        model.addAttribute("canRequestReturn", "Đã Giao".equalsIgnoreCase(donHang.getTrangThai()) && isWithinReturnWindow(donHang));
         return "shop/order-detail";
     }
 
@@ -494,6 +528,16 @@ public class ShopController {
             return "redirect:/don-hang/" + chiTiet.getDonHang().getMaDonHang();
         }
 
+        if (!isValidReturnType(loaiYeuCau)) {
+            redirectAttributes.addFlashAttribute("error", "Loại yêu cầu đổi/trả không hợp lệ.");
+            return "redirect:/don-hang/" + chiTiet.getDonHang().getMaDonHang();
+        }
+
+        if (!isWithinReturnWindow(chiTiet.getDonHang())) {
+            redirectAttributes.addFlashAttribute("error", "Chỉ tạo yêu cầu đổi/trả trong vòng " + RETURN_REQUEST_DAYS + " ngày sau khi giao hàng.");
+            return "redirect:/don-hang/" + chiTiet.getDonHang().getMaDonHang();
+        }
+
         if (lyDo == null || lyDo.isBlank()) {
             redirectAttributes.addFlashAttribute("error", "Vui lòng nhập lý do đổi/trả.");
             return "redirect:/don-hang/" + chiTiet.getDonHang().getMaDonHang();
@@ -509,7 +553,7 @@ public class ShopController {
         PhieuDoiTra phieu = new PhieuDoiTra();
         phieu.setChiTietDonHang(chiTiet);
         phieu.setNguoiDung(currentUser);
-        phieu.setLoaiYeuCau("Trả".equalsIgnoreCase(loaiYeuCau) ? "Trả" : "Đổi");
+        phieu.setLoaiYeuCau(normalizeReturnType(loaiYeuCau));
         phieu.setLyDo(lyDo.trim());
         phieu.setTrangThai("Chờ Xử Lý");
         phieuDoiTraRepository.save(phieu);
@@ -571,6 +615,27 @@ public class ShopController {
         lichSu.setTrangThaiMoi(newStatus);
         lichSu.setGhiChu(note);
         lichSuDonHangRepository.save(lichSu);
+    }
+
+    private boolean isValidReturnType(String loaiYeuCau) {
+        return "Đổi".equalsIgnoreCase(loaiYeuCau) || "Trả".equalsIgnoreCase(loaiYeuCau);
+    }
+
+    private String normalizeReturnType(String loaiYeuCau) {
+        return "Trả".equalsIgnoreCase(loaiYeuCau) ? "Trả" : "Đổi";
+    }
+
+    private boolean isWithinReturnWindow(DonHang donHang) {
+        if (donHang == null || donHang.getMaDonHang() == null) {
+            return false;
+        }
+
+        LocalDateTime deliveredAt = lichSuDonHangRepository
+                .findFirstByDonHang_MaDonHangAndTrangThaiMoiOrderByMaLichSuDesc(donHang.getMaDonHang(), "Đã Giao")
+                .map(LichSuDonHang::getThoiGianCapNhat)
+                .orElse(donHang.getNgayDat());
+
+        return deliveredAt != null && !deliveredAt.plusDays(RETURN_REQUEST_DAYS).isBefore(LocalDateTime.now());
     }
 
     private Integer requireLogin(HttpSession session, RedirectAttributes redirectAttributes, String returnTo) {

@@ -72,12 +72,16 @@ public class SanPham {
 
     @Transient
     public String getAnhChinh() {
+        return getBienTheChinh() == null ? "" : getBienTheChinh().getAnhChinh();
+    }
+
+    @Transient
+    public BienTheSanPham getBienTheChinh() {
         return bienTheSanPhams.stream()
-                .flatMap(bienThe -> bienThe.getHinhAnhSanPhams().stream())
-                .filter(hinhAnh -> Boolean.TRUE.equals(hinhAnh.getLaAnhChinh()))
-                .map(HinhAnhSanPham::getUrl)
-                .findFirst()
-                .orElse("");
+                .filter(bienThe -> bienThe.getAnhChinh() != null && !bienThe.getAnhChinh().isBlank())
+                .min(Comparator.comparing(BienTheSanPham::getMaBienThe))
+                .or(() -> bienTheSanPhams.stream().min(Comparator.comparing(BienTheSanPham::getMaBienThe)))
+                .orElse(null);
     }
 
     @Transient

@@ -16,7 +16,6 @@
     <nav>
         <a th:href="@{/}">Sản phẩm</a>
         <a href="#new-arrivals">Hàng mới</a>
-        <a href="#categories">Danh mục</a>
         <a th:if="${currentUser == null or currentUser.vaiTro != 'Admin'}" th:href="@{/gio-hang}">Giỏ hàng (<span th:text="${cartCount}">0</span>)</a>
         <a th:if="${currentUser == null or currentUser.vaiTro != 'Admin'}" th:href="@{/don-hang}">Đơn hàng</a>
         <a th:if="${currentUser != null and currentUser.vaiTro == 'Admin'}" th:href="@{/admin/san-pham}">Admin</a>
@@ -39,20 +38,18 @@
     <section class="hero">
         <div>
             <p class="eyebrow">Bộ sưu tập mới</p>
-            <h1>Phom dáng hiện đại, thanh lịch mỗi ngày</h1>
+            <h1>Form dáng hiện đại, thanh lịch mỗi ngày</h1>
             <p>Khám phá túi xách tối giản, dễ phối đồ và xem tồn kho trước khi mua.</p>
             <a class="button hero-cta" href="#new-arrivals">Mua ngay</a>
         </div>
-        <form class="search-box" th:action="@{/}" method="get">
-            <input name="keyword" placeholder="Tìm túi xách..." th:value="${keyword}">
-            <button type="submit">Tìm</button>
-        </form>
     </section>
 
-    <form class="panel form-grid" th:action="@{/}" method="get">
-        <h2>Lọc và sắp xếp sản phẩm</h2>
-        <input name="keyword" placeholder="Từ khóa" th:value="${keyword}">
-        <div class="inline-form">
+    <form class="catalog-filter" th:action="@{/}" method="get">
+        <div class="filter-search">
+            <input name="keyword" placeholder="Tìm túi xách..." th:value="${keyword}">
+            <button type="submit">Tìm</button>
+        </div>
+        <div class="filter-controls">
             <select name="maDanhMuc">
                 <option value="">Tất cả danh mục</option>
                 <option th:each="danhMuc : ${danhMucs}" th:value="${danhMuc.maDanhMuc}" th:selected="${maDanhMuc == danhMuc.maDanhMuc}" th:text="${danhMuc.tenDanhMuc}"></option>
@@ -61,8 +58,6 @@
                 <option value="">Tất cả thương hiệu</option>
                 <option th:each="thuongHieu : ${thuongHieus}" th:value="${thuongHieu.maThuongHieu}" th:selected="${maThuongHieu == thuongHieu.maThuongHieu}" th:text="${thuongHieu.tenThuongHieu}"></option>
             </select>
-        </div>
-        <div class="inline-form">
             <input type="number" name="giaTu" min="0" step="1000" placeholder="Giá từ" th:value="${giaTu}">
             <input type="number" name="giaDen" min="0" step="1000" placeholder="Giá đến" th:value="${giaDen}">
             <select name="tinhTrang">
@@ -76,29 +71,19 @@
                 <option value="priceDesc" th:selected="${sapXep == 'priceDesc'}">Giá giảm dần</option>
                 <option value="stockDesc" th:selected="${sapXep == 'stockDesc'}">Tồn kho nhiều</option>
             </select>
+            <button type="submit">Lọc</button>
         </div>
-        <button type="submit">Áp dụng bộ lọc</button>
     </form>
 
-    <div th:if="${success}" class="alert success" th:text="${success}"></div>
-    <div th:if="${error}" class="alert error" th:text="${error}"></div>
-
-    <section class="panel account-panel" th:if="${currentUser != null}">
-        <div>
-            <p class="eyebrow">Đã đăng nhập</p>
-            <h2 th:text="${currentUser.hoTen}">Tên người dùng</h2>
-            <p class="muted" th:text="${currentUser.email}">email@example.com</p>
-        </div>
-        <form th:action="@{/dang-xuat}" method="post">
-            <button class="button outline" type="submit">Đăng xuất</button>
-        </form>
-    </section>
+    <div th:if="${success}" id="toast-message" class="alert success toast-popup" th:text="${success}"></div>
 
     <section class="editorial-grid">
         <article class="editorial-card editorial-large">
+            <img src="/img/1_den_main.jpg" alt="Túi form cứng" class="bag-image">
+
             <div>
                 <p class="eyebrow">Đi làm hằng ngày</p>
-                <h2>Túi phom cứng</h2>
+                <h2>Túi form cứng</h2>
                 <p>Thiết kế gọn gàng, dễ đựng đồ và phù hợp với phong cách công sở.</p>
                 <a class="text-link" href="#new-arrivals">Xem bộ sưu tập</a>
             </div>
@@ -119,22 +104,13 @@
         </article>
     </section>
 
-    <section id="categories" class="section-heading">
-        <div>
-            <p class="eyebrow">Mua theo danh mục</p>
-            <h2>Danh mục nổi bật</h2>
-        </div>
-        <div class="category-row">
-            <span th:each="danhMuc : ${danhMucs}" th:text="${danhMuc.tenDanhMuc}">Danh mục</span>
-        </div>
-    </section>
+
 
     <section id="new-arrivals" class="section-heading">
         <div>
             <p class="eyebrow">Sản phẩm mới</p>
             <h2>Sản phẩm đang bán</h2>
         </div>
-        <p class="muted">Giá, tồn kho và biến thể được cập nhật theo dữ liệu hiện tại.</p>
     </section>
 
     <section class="product-grid">
@@ -153,7 +129,7 @@
                     <p class="stock-badge" th:classappend="${sanPham.conHang ? '' : ' out'}"
                        th:text="${sanPham.conHang ? sanPham.tongTonKho + ' sản phẩm' : 'Hết hàng'}">Còn hàng</p>
                 </div>
-                <a class="button outline" th:href="@{/san-pham/{id}(id=${sanPham.maSanPham})}">Xem chi tiết</a>
+                <a class="button outline" th:href="@{/san-pham/{id}(id=${sanPham.maSanPham},maBienThe=${sanPham.bienTheChinh != null ? sanPham.bienTheChinh.maBienThe : null})}">Xem chi tiết</a>
             </div>
         </article>
     </section>
@@ -167,15 +143,17 @@
         <a class="modal-close" href="#" aria-label="Đóng">x</a>
         <p class="eyebrow">Tài khoản</p>
         <h2>Đăng nhập</h2>
+
+        <div th:if="${loginError}" class="alert error" th:text="${loginError}" style="margin-top: 0; margin-bottom: 1rem;"></div>
+
         <form class="form-grid" th:action="@{/dang-nhap}" method="post">
             <input type="hidden" name="returnTo" value="/">
             <label>Email</label>
-            <input type="email" name="email" placeholder="admin@shop.com" required>
+            <input type="email" name="email" placeholder="Email" required>
             <label>Mật khẩu</label>
             <input type="password" name="matKhau" placeholder="Mật khẩu" required>
             <button type="submit">Đăng nhập</button>
         </form>
-        <p class="muted">Tài khoản mẫu trong SQL: admin@shop.com / 123</p>
         <p class="auth-switch">Chưa có tài khoản? <a href="#dang-ky">Đăng ký ngay</a></p>
     </div>
 </section>
@@ -186,6 +164,9 @@
         <a class="modal-close" href="#" aria-label="Đóng">x</a>
         <p class="eyebrow">Khách mới</p>
         <h2>Đăng ký</h2>
+
+        <div th:if="${registerError}" class="alert error" th:text="${registerError}" style="margin-top: 0; margin-bottom: 1rem;"></div>
+
         <form class="form-grid" th:action="@{/dang-ky}" method="post">
             <input type="hidden" name="returnTo" value="/">
             <label>Họ tên</label>
@@ -193,7 +174,7 @@
             <label>Email</label>
             <input type="email" name="email" placeholder="email@example.com" required>
             <label>Số điện thoại</label>
-            <input name="soDienThoai" placeholder="0901234567">
+            <input type="tel" name="soDienThoai" placeholder="090......" pattern="[0-9]{10}" maxlength="10" title="Vui lòng nhập đúng 10 số" required>
             <label>Mật khẩu</label>
             <input type="password" name="matKhau" placeholder="Nhập mật khẩu" required>
             <button type="submit">Tạo tài khoản</button>
@@ -229,5 +210,17 @@
         </div>
     </section>
 </footer>
+
+    <script>
+        document.addEventListener("DOMContentLoaded", function() {
+            const toast = document.getElementById("toast-message");
+            if (toast) {
+                setTimeout(() => {
+                    toast.classList.add("hide");
+                    setTimeout(() => toast.remove(), 400);
+                }, 1500);
+            }
+        });
+    </script>
 </body>
 </html>
